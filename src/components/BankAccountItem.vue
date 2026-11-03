@@ -267,6 +267,7 @@
     font-style: italic;
   }
   .account .account-title {
+    align-self: center;
     text-wrap: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
