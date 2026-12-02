@@ -291,7 +291,9 @@ describe("ConfirmPaymentModal", () => {
           },
         })
         // Not "Alice" followed by "Wallet Shop"
-        expect(names()).toEqual(["My wallet Shop"])
+        expect(names()).toEqual(["My wallet: Shop"])
+        // Only the name of the wallet is in bold
+        expect(wrapper.get(".own-wallet-title-name").text()).toBe("Shop")
         expect(walletLines(wrapper)).toEqual(["Wallet main"])
       })
 

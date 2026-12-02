@@ -2,7 +2,7 @@
   <div class="is-flex is-justify-content-flex-start" v-if="recipient">
     <!-- The user's own wallets are offered without being favorites -->
     <div
-      v-if="ownWalletTitle"
+      v-if="ownWallet"
       class="mr-2 is-align-items-center is-flex recipient-icon"
     >
       <span class="icon">
@@ -24,14 +24,15 @@
       </span>
     </div>
     <div class="recipient-name is-size-5" @click="$emit('select', recipient)">
-      {{ ownWalletTitle || recipient.name }}
+      <OwnWalletTitle v-if="ownWallet" :wallet="ownWallet" />
+      <template v-else>{{ recipient.name }}</template>
       <Badge
         v-if="$config.disableBadges !== true"
         :object="recipient"
         :refreshToggle="refreshToggle"
       />
 
-      <div v-if="walletLabel && !ownWalletTitle" class="wallet-label is-size-6">
+      <div v-if="walletLabel && !ownWallet" class="wallet-label is-size-6">
         {{ walletLabel }}
       </div>
       <div v-if="recipient.markBackend" class="is-size-6 has-text-grey-light">
@@ -45,6 +46,7 @@
   import { Options, Vue } from "vue-class-component"
 
   import Badge from "@/components/Badge.vue"
+  import OwnWalletTitle from "@/components/OwnWalletTitle.vue"
   import { getRecipientWalletName } from "@/utils/account"
 
   import { showSpinnerMethod, replaceWithLoader } from "@/utils/showSpinner"
@@ -56,15 +58,17 @@
     name: "RecipientItem",
     components: {
       Badge,
+      OwnWalletTitle,
     },
     props: {
       recipient: Object,
       refreshToggle: Boolean,
-      // Set when the recipient is another wallet of the user: the row
-      // then reads "My wallet Shop" instead of the user's own name
-      ownWalletTitle: {
-        type: String,
-        default: "",
+      // The wallet of the user that the recipient is, when it is another
+      // wallet of the user: the row then reads "My wallet: Shop" instead
+      // of the user's own name
+      ownWallet: {
+        type: Object,
+        default: null,
       },
     },
     computed: {

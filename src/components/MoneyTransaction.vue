@@ -42,7 +42,7 @@
         <RecipientItem
           v-if="selectedRecipient"
           :recipient="selectedRecipient"
-          :ownWalletTitle="ownWalletTitle"
+          :ownWallet="ownWallet"
           :hideAdminButton="true"
         />
       </div>
@@ -166,11 +166,7 @@
 <script lang="ts">
   import { Options, Vue } from "vue-class-component"
   import { mapModuleState } from "@/utils/vuex"
-  import {
-    getAccountFullName,
-    getOwnWalletTitle,
-    getUserAccount,
-  } from "@/utils/account"
+  import { getAccountFullName, getUserAccount } from "@/utils/account"
   import { getOwnWalletOfRecipient } from "@/utils/recipient"
   import RecipientItem from "@/components/RecipientItem.vue"
   import BankAccountItem from "@/components/BankAccountItem.vue"
@@ -235,22 +231,19 @@
       },
 
       /**
-       * How the recipient is named when it is another wallet of the
-       * user, as in "My wallet Shop"; empty for anybody else.
+       * The wallet of the user that the recipient is, when it is another
+       * wallet of the user: it is then named as in "My wallet: Shop".
+       * Null for anybody else.
        */
-      ownWalletTitle(): string {
-        if (this.transactionType === "adminCredit") return ""
+      ownWallet(): any {
+        if (this.transactionType === "adminCredit") return null
         let userAccount
         try {
           userAccount = getUserAccount(this.account)
         } catch (err) {
-          return ""
+          return null
         }
-        const ownWallet = getOwnWalletOfRecipient(
-          this.selectedRecipient,
-          userAccount
-        )
-        return ownWallet ? getOwnWalletTitle(ownWallet, this.$gettext) : ""
+        return getOwnWalletOfRecipient(this.selectedRecipient, userAccount)
       },
 
       hasSplitMemoSupport() {
