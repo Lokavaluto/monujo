@@ -191,7 +191,13 @@
   import { showSpinnerMethod, replaceWithLoader } from "@/utils/showSpinner"
   import { debounceMethod } from "@/utils/debounce"
   import applyDecorators from "@/utils/applyDecorators"
-  import { getOwnWalletLine, getRelatedWalletLine } from "@/utils/account"
+  import {
+    getOwnWalletLine,
+    getOwnWalletTitle,
+    getRelatedOwnWallet,
+    getRelatedWalletLine,
+    getUserAccount,
+  } from "@/utils/account"
   import TransactionItem from "./TransactionItem.vue"
   import WorkflowIndicator from "./WorkflowIndicator.vue"
 
@@ -466,7 +472,25 @@
           : this.$gettext("from")
       },
       recipientName() {
+        if (this.relatedOwnWallet) {
+          return getOwnWalletTitle(this.relatedOwnWallet, this.$gettext)
+        }
         return this.transactions[0].related
+      },
+      /**
+       * The other wallet of the user, for a payment between two wallets
+       * of the user: it is named as the user's, as in "My wallet Shop".
+       */
+      relatedOwnWallet(): any {
+        if (!this.isPayment) return null
+        let userAccount
+        try {
+          userAccount = getUserAccount(this.account)
+        } catch (err) {
+          // Without the user's wallet, the transaction tells its own
+          userAccount = undefined
+        }
+        return getRelatedOwnWallet(this.transactions[0], userAccount)
       },
       /** A payment sent or received: not a top-up nor a reconversion. */
       isPayment(): boolean {
@@ -474,7 +498,7 @@
       },
       /** Wallet of the other party, named when its owner has several. */
       relatedWalletLine(): string {
-        return this.isPayment
+        return this.isPayment && !this.relatedOwnWallet
           ? getRelatedWalletLine(this.transactions[0], this.$gettext)
           : ""
       },

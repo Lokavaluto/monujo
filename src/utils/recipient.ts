@@ -1,7 +1,4 @@
-import { getRecipientWalletName } from "./account"
-
-const normalizeIdent = (ident: any) =>
-  `${ident}`.toLowerCase().replace(/^0x/, "")
+import { getRecipientWalletName, normalizeIdent } from "./account"
 
 /**
  * Whether ``transaction`` is with the wallet of ``recipient``: compared by
@@ -55,6 +52,21 @@ function isWalletOfRecipient(walletRef: any, recipient: any): boolean {
     return recipient.isWalletDesignatedBy(walletRef)
   }
   return walletRef === recipient.userAccountInternalId
+}
+
+/**
+ * Return the wallet of the user that ``recipient`` is, among the wallets
+ * of the currency of the user's wallet ``userAccount``, or null: a person
+ * can pay their own wallets, and ``userAccount`` itself is one of them.
+ */
+export function getOwnWalletOfRecipient(recipient: any, userAccount: any): any {
+  if (!recipient) return null
+  const wallets: any[] = Object.values(userAccount?.parent?.userAccounts || {})
+  return (
+    wallets.find((wallet) =>
+      isWalletOfRecipient(wallet.internalId, recipient)
+    ) || null
+  )
 }
 
 /**

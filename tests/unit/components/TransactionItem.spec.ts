@@ -272,4 +272,45 @@ describe("TransactionItem.vue", () => {
     expect(amount.find("span.amount").text().trim()).toMatch(/^-/)
     expect(wrapper.get(".transaction-desc").text()).toBe("Monthly membership")
   })
+
+  it("names another wallet of the user as the user's own", () => {
+    // Received on the wallet "aaaa" of the user from their wallet "Shop"
+    const backend: Record<string, unknown> = {}
+    const main = { internalId: "comchain:aaaa", ident: "aaaa", parent: backend }
+    const shop = {
+      internalId: "comchain:bbbb",
+      ident: "bbbb",
+      label: "Shop",
+      parent: backend,
+    }
+    backend.userAccounts = { [main.internalId]: main, [shop.internalId]: shop }
+    const render = (relatedIdent: string) =>
+      mount(TransactionItem, {
+        props: {
+          transaction: {
+            ...baseTransaction,
+            isTopUp: false,
+            related: "Alice",
+            relatedWalletLabel: "Shop",
+            relatedIdent,
+            parent: main,
+          },
+        },
+        global: {
+          stubs: { WorkflowIndicator: true, "fa-icon": true },
+          mocks: {
+            $gettext: (msg: string, params: Record<string, string> = {}) =>
+              msg.replace(/%{\s*(\w+)\s*}/g, (_, key) => params[key]),
+            $config: {},
+            $modal: { open: vi.fn() },
+          },
+        },
+      })
+        .get("h4.custom-card-related")
+        .text()
+
+    expect(render("bbbb")).toBe("My wallet Shop")
+    // Somebody else whose wallet has the same name
+    expect(render("eeee")).toBe("Alice (Shop)")
+  })
 })

@@ -7,6 +7,10 @@ type UIAccount = {
   }
 }
 
+/** Wallet identifier in the form used to compare two of them. */
+export const normalizeIdent = (ident: any) =>
+  `${ident}`.toLowerCase().replace(/^0x/, "")
+
 export function getUserAccount(account: UIAccount): any {
   const accountObject = account?._obj
 
@@ -123,9 +127,66 @@ export function getAccountWalletName(account: any, $gettext: any): string {
   } catch (err) {
     return ""
   }
+  return getUserAccountWalletName(userAccount, $gettext)
+}
+
+/**
+ * Return the name of the wallet ``userAccount`` as its owner reads it away
+ * from the dashboard: its name, or the name of a first wallet.
+ */
+export function getUserAccountWalletName(
+  userAccount: any,
+  $gettext: any
+): string {
   return userAccount?.label
     ? translateWalletLabel(userAccount.label, $gettext)
     : getUnnamedWalletName($gettext)
+}
+
+/**
+ * Return how the user's wallet ``userAccount`` is named when it is the
+ * other party of a payment, as in "My wallet Shop": the user's own name
+ * would not tell which wallet it is.
+ */
+export function getOwnWalletTitle(userAccount: any, $gettext: any): string {
+  return $gettext("My wallet %{ name }", {
+    name: getUserAccountWalletName(userAccount, $gettext),
+  })
+}
+
+/**
+ * Return the other wallets of the owner of ``userAccount`` that it may
+ * pay: the active wallets of the same currency.
+ */
+export function getPayableOwnWallets(userAccount: any): any[] {
+  if (!userAccount) return []
+  return Object.values(userAccount.parent?.userAccounts || {}).filter(
+    (other: any) => other.internalId !== userAccount.internalId && other.active
+  )
+}
+
+/**
+ * Return the user's wallet that is the other party of ``transaction``, a
+ * transfer between two wallets of the user, or null.
+ *
+ * ``userAccount`` is the wallet of the user the transaction belongs to; a
+ * transaction read from a history knows it. In the history of somebody
+ * else's wallet, seen by an administrator, people keep their names.
+ */
+export function getRelatedOwnWallet(transaction: any, userAccount?: any): any {
+  const wallet = userAccount || transaction?.parent
+  const ident = transaction?.relatedIdent
+  if (!ident || !wallet?.internalId) return null
+  const wallets: any[] = Object.values(wallet.parent?.userAccounts || {})
+  if (!wallets.some((own) => own.internalId === wallet.internalId)) return null
+  return (
+    wallets.find(
+      (own) =>
+        own.internalId !== wallet.internalId &&
+        own.ident &&
+        normalizeIdent(own.ident) === normalizeIdent(ident)
+    ) || null
+  )
 }
 
 /**
@@ -271,9 +332,16 @@ export function getRelatedWalletLine(transaction: any, $gettext: any): string {
 /**
  * Return the name of the other party of ``transaction``, a transaction, a
  * payment request or a recurring payment, with the name of its wallet
- * when it has one, as in "Bob (Shop)".
+ * when it has one, as in "Bob (Shop)". Another wallet of the user is named
+ * as the user's, as in "My wallet Shop" (see ``getRelatedOwnWallet``).
  */
-export function getRelatedFullName(transaction: any, $gettext: any): string {
+export function getRelatedFullName(
+  transaction: any,
+  $gettext: any,
+  userAccount?: any
+): string {
+  const ownWallet = getRelatedOwnWallet(transaction, userAccount)
+  if (ownWallet) return getOwnWalletTitle(ownWallet, $gettext)
   const label = transaction?.relatedWalletLabel
   return label
     ? `${transaction.related} (${translateWalletLabel(label, $gettext)})`

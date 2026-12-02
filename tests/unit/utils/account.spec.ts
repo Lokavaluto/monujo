@@ -7,6 +7,9 @@ import {
   getOwnerFullName,
   getRelatedFullName,
   getOwnWalletLine,
+  getOwnWalletTitle,
+  getPayableOwnWallets,
+  getRelatedOwnWallet,
   getRecipientWalletLine,
   getRelatedWalletLine,
   getRequestWalletLine,
@@ -451,6 +454,112 @@ describe("wallet line of the other party of a transaction", () => {
       ""
     )
     expect(getRelatedWalletLine({}, $gettext)).toBe("")
+  })
+})
+
+describe("transfers between the wallets of one person", () => {
+  const $gettext = (message: string, params: any = {}) =>
+    message.replace(/%\{\s*(\w+)\s*\}/g, (_, key) => params[key])
+
+  /**
+   * The wallets of the user in one currency: one without a name, "Shop",
+   * and "Closed" that is not active.
+   */
+  const makeWallets = () => {
+    const backend: any = { userAccounts: {} }
+    const make = (address: string, label?: string, active = true) => {
+      const wallet = {
+        internalId: `comchain:${address}`,
+        ident: address,
+        label,
+        active,
+        parent: backend,
+      }
+      backend.userAccounts[wallet.internalId] = wallet
+      return wallet
+    }
+    return {
+      main: make("aaaa"),
+      shop: make("bbbb", "Shop"),
+      closed: make("cccc", "Closed", false),
+    }
+  }
+
+  it("offers a wallet its owner's other active wallets", () => {
+    const { main, shop } = makeWallets()
+    expect(getPayableOwnWallets(main)).toEqual([shop])
+    expect(getPayableOwnWallets(shop)).toEqual([main])
+  })
+
+  it("offers none to a person with a single wallet", () => {
+    const backend: any = { userAccounts: {} }
+    const only = { internalId: "comchain:aaaa", active: true, parent: backend }
+    backend.userAccounts[only.internalId] = only
+    expect(getPayableOwnWallets(only)).toEqual([])
+    expect(getPayableOwnWallets(undefined)).toEqual([])
+  })
+
+  it("recognizes another wallet of the user as the other party", () => {
+    const { main, shop } = makeWallets()
+    expect(getRelatedOwnWallet({ relatedIdent: "0xBBBB" }, main)).toBe(shop)
+    expect(getRelatedOwnWallet({ relatedIdent: "aaaa" }, shop)).toBe(main)
+    // The wallet a transaction of a history belongs to
+    expect(getRelatedOwnWallet({ relatedIdent: "bbbb", parent: main })).toBe(
+      shop
+    )
+  })
+
+  it("leaves everybody else as they are", () => {
+    const { main } = makeWallets()
+    expect(getRelatedOwnWallet({ relatedIdent: "eeee" }, main)).toBeNull()
+    // An administrative operation, a payment request
+    expect(getRelatedOwnWallet({ relatedIdent: null }, main)).toBeNull()
+    expect(getRelatedOwnWallet({}, main)).toBeNull()
+    expect(getRelatedOwnWallet({ relatedIdent: "bbbb" })).toBeNull()
+  })
+
+  it("keeps people's names in the history of somebody else's wallet", () => {
+    // An administrator who has a wallet "bbbb" reads the history of the
+    // wallet of somebody who paid it
+    const { main } = makeWallets()
+    const inspected = { internalId: "comchain:ffff", parent: main.parent }
+    expect(getRelatedOwnWallet({ relatedIdent: "bbbb" }, inspected)).toBeNull()
+  })
+
+  it("names the other wallet as the user's own", () => {
+    const { main, shop } = makeWallets()
+    expect(getOwnWalletTitle(shop, $gettext)).toBe("My wallet Shop")
+    expect(getOwnWalletTitle(main, $gettext)).toBe("My wallet main")
+    // Instead of the user's own name followed by the wallet
+    expect(
+      getRelatedFullName(
+        {
+          related: "Alice",
+          relatedWalletLabel: "Shop",
+          relatedIdent: "bbbb",
+          parent: main,
+        },
+        $gettext
+      )
+    ).toBe("My wallet Shop")
+    expect(
+      getRelatedFullName({ related: "Alice", relatedIdent: "aaaa" }, $gettext, shop)
+    ).toBe("My wallet main")
+  })
+
+  it("keeps naming the other people with their wallet", () => {
+    const { main } = makeWallets()
+    expect(
+      getRelatedFullName(
+        {
+          related: "Bob",
+          relatedWalletLabel: "Shop",
+          relatedIdent: "eeee",
+          parent: main,
+        },
+        $gettext
+      )
+    ).toBe("Bob (Shop)")
   })
 })
 
