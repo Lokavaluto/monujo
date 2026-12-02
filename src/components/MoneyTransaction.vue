@@ -42,6 +42,7 @@
         <RecipientItem
           v-if="selectedRecipient"
           :recipient="selectedRecipient"
+          :ownWalletTitle="ownWalletTitle"
           :hideAdminButton="true"
         />
       </div>
@@ -165,7 +166,12 @@
 <script lang="ts">
   import { Options, Vue } from "vue-class-component"
   import { mapModuleState } from "@/utils/vuex"
-  import { getAccountFullName, getUserAccount } from "@/utils/account"
+  import {
+    getAccountFullName,
+    getOwnWalletTitle,
+    getUserAccount,
+  } from "@/utils/account"
+  import { getOwnWalletOfRecipient } from "@/utils/recipient"
   import RecipientItem from "@/components/RecipientItem.vue"
   import BankAccountItem from "@/components/BankAccountItem.vue"
   import {
@@ -226,6 +232,25 @@
       /** A balance of a wallet with several is named with its wallet. */
       accountName(): string {
         return getAccountFullName(this.account, this.$gettext)
+      },
+
+      /**
+       * How the recipient is named when it is another wallet of the
+       * user, as in "My wallet Shop"; empty for anybody else.
+       */
+      ownWalletTitle(): string {
+        if (this.transactionType === "adminCredit") return ""
+        let userAccount
+        try {
+          userAccount = getUserAccount(this.account)
+        } catch (err) {
+          return ""
+        }
+        const ownWallet = getOwnWalletOfRecipient(
+          this.selectedRecipient,
+          userAccount
+        )
+        return ownWallet ? getOwnWalletTitle(ownWallet, this.$gettext) : ""
       },
 
       hasSplitMemoSupport() {

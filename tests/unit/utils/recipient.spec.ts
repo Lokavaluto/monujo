@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  getOwnWalletOfRecipient,
   getRecipientNames,
   isRequestWithRecipient,
   isTransactionWithRecipient,
@@ -121,5 +122,43 @@ describe("isRequestWithRecipient", () => {
 
   it("matches nothing without wallet reference", () => {
     expect(isRequestWithRecipient({}, bobShop)).toBe(false)
+  })
+})
+
+describe("getOwnWalletOfRecipient", () => {
+  // The two wallets of the user in one currency
+  const backend: { userAccounts: Record<string, unknown> } = {
+    userAccounts: {},
+  }
+  const main = { internalId: "comchain:aaaa", parent: backend }
+  const shop = { internalId: "comchain:bbbb", parent: backend }
+  backend.userAccounts = { [main.internalId]: main, [shop.internalId]: shop }
+
+  it("finds the wallet of the user a recipient is", () => {
+    expect(
+      getOwnWalletOfRecipient({ userAccountInternalId: "comchain:bbbb" }, main)
+    ).toBe(shop)
+    // The wallet paying is one of them
+    expect(
+      getOwnWalletOfRecipient({ userAccountInternalId: "comchain:aaaa" }, main)
+    ).toBe(main)
+  })
+
+  it("asks the recipient, that knows the spellings of its wallet", () => {
+    const recipient = {
+      isWalletDesignatedBy: (walletRef: string) =>
+        walletRef.toLowerCase() === "comchain:bbbb",
+    }
+    expect(getOwnWalletOfRecipient(recipient, main)).toBe(shop)
+  })
+
+  it("finds none for somebody else", () => {
+    expect(
+      getOwnWalletOfRecipient({ userAccountInternalId: "comchain:eeee" }, main)
+    ).toBeNull()
+    expect(getOwnWalletOfRecipient(null, main)).toBeNull()
+    expect(
+      getOwnWalletOfRecipient({ userAccountInternalId: "comchain:bbbb" }, null)
+    ).toBeNull()
   })
 })

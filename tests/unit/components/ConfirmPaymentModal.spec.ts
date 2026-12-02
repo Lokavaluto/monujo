@@ -262,6 +262,39 @@ describe("ConfirmPaymentModal", () => {
         expect(walletLines(wrapper)).toEqual(["Wallet Home", "Wallet main"])
       })
 
+      it("names the other wallet of the user as the user's own", () => {
+        // Paid from the unnamed wallet of the user to their wallet "Shop"
+        const backend: any = { userAccounts: {} }
+        const main = {
+          internalId: "comchain:aaaa",
+          ident: "aaaa",
+          getTransactions: vi.fn(),
+          parent: backend,
+        }
+        const shop = {
+          internalId: "comchain:bbbb",
+          ident: "bbbb",
+          label: "Shop",
+          parent: backend,
+        }
+        backend.userAccounts = { [main.internalId]: main, [shop.internalId]: shop }
+        const { wrapper, names } = mountModal({
+          type: "paymentConfirmation",
+          account: { _obj: main },
+          transaction: {
+            ...transaction,
+            amount: "-12.50",
+            related: "Alice",
+            relatedIdent: "bbbb",
+            relatedWalletLabel: "Shop",
+            relatedWalletHasSiblings: true,
+          },
+        })
+        // Not "Alice" followed by "Wallet Shop"
+        expect(names()).toEqual(["My wallet Shop"])
+        expect(walletLines(wrapper)).toEqual(["Wallet main"])
+      })
+
       it("leaves top-ups and administrative approvals as they are", () => {
         const several = {
           account: { ...ownWallet("Home", 2), isTopUpAllowed: true },

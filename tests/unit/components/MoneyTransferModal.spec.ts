@@ -474,6 +474,101 @@ describe("MoneyTransferModal", () => {
     })
   })
 
+  describe("payment to another wallet of the user", () => {
+    /**
+     * The wallet paying, "selected-wallet", and the wallet "shop" of the
+     * same person.
+     */
+    function makeOwnWallets() {
+      const ownAccount = makeAccount()
+      const paying = ownAccount._obj as Record<string, unknown>
+      const shop = { internalId: "comchain:shop", parent: paying.parent }
+      ;(paying.parent as Record<string, unknown>).userAccounts = {
+        [paying.internalId as string]: paying,
+        [shop.internalId]: shop,
+      }
+      return ownAccount
+    }
+    /** The wallet ``walletId`` of the user as recipient, paid 10. */
+    function makeOwnRecipient(walletId: string) {
+      const execute = vi.fn(async () => ({ id: "comchain://test/tx/paid" }))
+      return {
+        ...makeRecipient(),
+        name: "Alice",
+        is_favorite: false,
+        userAccountInternalId: `comchain:${walletId}`,
+        toggleFavorite: vi.fn(async () => undefined),
+        prepareTransfer: vi.fn(async () => [{ execute }]),
+      } as unknown as ReturnType<typeof makeRecipient>
+    }
+
+    it("is prepared like any payment", async () => {
+      const { wrapper, modal, msg } = await mountModal(undefined, {
+        ownAccount: makeOwnWallets(),
+        recipient: makeOwnRecipient("shop"),
+      })
+
+      expect(msg.error).not.toHaveBeenCalled()
+      expect(modal.next).toHaveBeenCalledOnce()
+      expect(wrapper.findComponent(MoneyTransactionStub).exists()).toBe(true)
+    })
+
+    it("never goes to the wallet paying", async () => {
+      const { wrapper, modal, msg } = await mountModal(undefined, {
+        ownAccount: makeOwnWallets(),
+        recipient: makeOwnRecipient("selected-wallet"),
+      })
+
+      expect(modal.next).not.toHaveBeenCalled()
+      expect(wrapper.findComponent(MoneyTransactionStub).exists()).toBe(false)
+      expect(msg.error).toHaveBeenCalledWith(
+        "You can not transfer money to the wallet you are paying from"
+      )
+    })
+
+    it("does not concern a reconversion to a safe wallet of the same person", async () => {
+      const ownAccount = makeOwnWallets()
+      ownAccount.safeWalletRecipient = makeOwnRecipient("shop")
+      const { wrapper, modal, msg } = await mountModal("reconversion", {
+        ownAccount,
+      })
+
+      expect(msg.error).not.toHaveBeenCalled()
+      expect(modal.next).toHaveBeenCalledOnce()
+      expect(wrapper.findComponent(MoneyTransactionStub).exists()).toBe(true)
+    })
+
+    it("can not be made recurring", async () => {
+      const { wrapper } = await mountModal(undefined, {
+        ownAccount: makeOwnWallets(),
+        recipient: makeOwnRecipient("shop"),
+      })
+
+      expect(wrapper.findComponent(RecurrenceOptionsStub).exists()).toBe(false)
+    })
+
+    it("does not offer to add the wallet to the favorites", async () => {
+      const { wrapper, dialog, modal, recipient } = await mountModal(undefined, {
+        ownAccount: makeOwnWallets(),
+        recipient: makeOwnRecipient("shop"),
+      })
+      wrapper.findComponent(MoneyTransactionStub).vm.$emit("update:amount", "10")
+      await flushPromises()
+      await wrapper.get("#send-money-button").trigger("click")
+      await flushPromises()
+
+      // Paid, and confirmed to the user
+      expect(modal.open).toHaveBeenCalledWith(
+        "ConfirmPaymentModal",
+        expect.anything()
+      )
+      expect(dialog.show).not.toHaveBeenCalled()
+      expect(
+        (recipient as unknown as { toggleFavorite: unknown }).toggleFavorite
+      ).not.toHaveBeenCalled()
+    })
+  })
+
   describe("recurring payment option", () => {
     it("is offered for a regular payment when the account allows it", async () => {
       const { wrapper } = await mountModal()

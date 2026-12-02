@@ -12,6 +12,7 @@
 
         <RecipientSelector
           :currency="selectedBackend"
+          :account="account"
           @clickRecipient="handleClickRecipient"
         />
 
@@ -153,6 +154,7 @@
   import { e as LokapiExc } from "@lokavaluto/lokapi-browser"
   import { makeUIProxyBackend } from "@/services/lokapiService"
   import { getRecipientFullName, getUserAccount } from "@/utils/account"
+  import { getOwnWalletOfRecipient } from "@/utils/recipient"
   import MoneyTransaction from "./MoneyTransaction.vue"
   import TransactionItem from "./TransactionItem.vue"
   import RecurrenceOptions from "./RecurrenceOptions.vue"
@@ -183,6 +185,8 @@
         isValid: false,
         isReady: false,
         transactionType: null,
+        // The recipient is another wallet of the user
+        isOwnWalletRecipient: false,
         plannedTransactions: [],
         checkOngoing: 0,
         // Recurrence fields
@@ -238,6 +242,7 @@
         return (
           this.transactionType !== "paymentRequest" &&
           this.transactionType !== "adminCredit" &&
+          !this.isOwnWalletRecipient &&
           this.ownSelectedAccount?.isPaymentRequestAllowed === true
         )
       },
@@ -292,6 +297,25 @@
           )
           return
         }
+        // A person can pay their other wallets, never the wallet
+        // paying. Checked here for every way of
+        // choosing a recipient: list, QR code, payment request. Neither
+        // a credit by an administrator nor a reconversion is such a
+        // payment: the safe wallet can belong to who reconverts.
+        const ownWallet = !["adminCredit", "reconversion"].includes(
+          this.transactionType
+        )
+          ? getOwnWalletOfRecipient(config.recipient, this.account)
+          : null
+        if (ownWallet?.internalId === this.account.internalId) {
+          this.$msg.error(
+            this.$gettext(
+              "You can not transfer money to the wallet you are paying from"
+            )
+          )
+          return
+        }
+        this.isOwnWalletRecipient = !!ownWallet
 
         this.selectedRecipient = config.recipient
         this.selectedRecipient.currencySymbol =
@@ -615,7 +639,9 @@
           })
           if (
             !this.selectedRecipient.is_favorite &&
-            this.transactionType !== "reconversion"
+            this.transactionType !== "reconversion" &&
+            // The user's own wallets are offered without being favorites
+            !this.isOwnWalletRecipient
           ) {
             // The favorite is the wallet just paid: name it with its owner
             const name = getRecipientFullName(

@@ -1,6 +1,16 @@
 <template>
   <div class="is-flex is-justify-content-flex-start" v-if="recipient">
+    <!-- The user's own wallets are offered without being favorites -->
     <div
+      v-if="ownWalletTitle"
+      class="mr-2 is-align-items-center is-flex recipient-icon"
+    >
+      <span class="icon">
+        <fa-icon icon="wallet" />
+      </span>
+    </div>
+    <div
+      v-else
       class="mr-2 is-clickable is-align-items-center is-flex recipient-icon"
       :class="[recipient.is_favorite ? 'is-active' : '']"
       @click="toggleFavorite()"
@@ -14,14 +24,14 @@
       </span>
     </div>
     <div class="recipient-name is-size-5" @click="$emit('select', recipient)">
-      {{ recipient.name }}
+      {{ ownWalletTitle || recipient.name }}
       <Badge
         v-if="$config.disableBadges !== true"
         :object="recipient"
         :refreshToggle="refreshToggle"
       />
 
-      <div v-if="walletLabel" class="wallet-label is-size-6">
+      <div v-if="walletLabel && !ownWalletTitle" class="wallet-label is-size-6">
         {{ walletLabel }}
       </div>
       <div v-if="recipient.markBackend" class="is-size-6 has-text-grey-light">
@@ -50,6 +60,12 @@
     props: {
       recipient: Object,
       refreshToggle: Boolean,
+      // Set when the recipient is another wallet of the user: the row
+      // then reads "My wallet Shop" instead of the user's own name
+      ownWalletTitle: {
+        type: String,
+        default: "",
+      },
     },
     computed: {
       walletLabel(): string {

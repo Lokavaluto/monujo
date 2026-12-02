@@ -70,6 +70,37 @@ describe("RecipientItem public wallet name", () => {
   })
 })
 
+describe("RecipientItem for another wallet of the user", () => {
+  const renderOwnWallet = (ownWalletTitle?: string) =>
+    mount(RecipientItem, {
+      props: {
+        recipient: { name: "Alice", walletLabel: "Shop", hasSiblingWallets: true },
+        ownWalletTitle,
+      },
+      global: {
+        mocks: {
+          $config: { disableBadges: true },
+          $gettext: (message: string) => message,
+        },
+        stubs: { Badge: true, "fa-icon": true },
+      },
+    })
+
+  it("is named as the user's wallet, without a favorite star", () => {
+    const wrapper = renderOwnWallet("My wallet Shop")
+    expect(wrapper.get(".recipient-name").text()).toBe("My wallet Shop")
+    expect(wrapper.find(".wallet-label").exists()).toBe(false)
+    expect(wrapper.find("#toggle-fav").exists()).toBe(false)
+  })
+
+  it("keeps the name, the wallet and the star of anybody else", () => {
+    const wrapper = renderOwnWallet()
+    expect(wrapper.get(".recipient-name").text()).toContain("Alice")
+    expect(wrapper.get(".wallet-label").text()).toBe("Shop")
+    expect(wrapper.find("#toggle-fav").exists()).toBe(true)
+  })
+})
+
 describe("RecipientItem favorite", () => {
   /** Two wallets of one person, as LokAPI makes them from one search row. */
   function renderSiblings(odoo: Record<string, unknown>) {
