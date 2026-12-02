@@ -273,8 +273,8 @@ describe("TransactionItem.vue", () => {
     expect(wrapper.get(".transaction-desc").text()).toBe("Monthly membership")
   })
 
-  it("names another wallet of the user as the user's own", () => {
-    // Received on the wallet "aaaa" of the user from their wallet "Shop"
+  it("names another wallet of the user by its name alone", () => {
+    // The user has an unnamed wallet "aaaa" and a wallet "Shop"
     const backend: Record<string, unknown> = {}
     const main = { internalId: "comchain:aaaa", ident: "aaaa", parent: backend }
     const shop = {
@@ -284,7 +284,7 @@ describe("TransactionItem.vue", () => {
       parent: backend,
     }
     backend.userAccounts = { [main.internalId]: main, [shop.internalId]: shop }
-    const render = (relatedIdent: string) =>
+    const render = (relatedIdent: string, parent: unknown = main) =>
       mount(TransactionItem, {
         props: {
           transaction: {
@@ -293,7 +293,7 @@ describe("TransactionItem.vue", () => {
             related: "Alice",
             relatedWalletLabel: "Shop",
             relatedIdent,
-            parent: main,
+            parent,
           },
         },
         global: {
@@ -309,7 +309,9 @@ describe("TransactionItem.vue", () => {
         .get("h4.custom-card-related")
         .text()
 
-    expect(render("bbbb")).toBe("My wallet Shop")
+    // Neither the user's own name nor "My wallet" in a row of a list
+    expect(render("bbbb")).toBe("Shop")
+    expect(render("aaaa", shop)).toBe("main")
     // Somebody else whose wallet has the same name
     expect(render("eeee")).toBe("Alice (Shop)")
   })

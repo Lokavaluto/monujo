@@ -133,7 +133,11 @@
   import { mapModuleState } from "@/utils/vuex"
   import { Options, Vue } from "vue-class-component"
   import moment from "moment"
-  import { getRelatedFullName } from "@/utils/account"
+  import {
+    getRelatedFullName,
+    getRelatedOwnWallet,
+    getUserAccountWalletName,
+  } from "@/utils/account"
 
   import WorkflowIndicator from "./WorkflowIndicator.vue"
   @Options({
@@ -257,8 +261,12 @@
       },
 
       relatedLabel() {
-        // With the wallet of the other party, who can have several
-        const related = getRelatedFullName(this.transaction, this.$gettext)
+        // Another wallet of the user is told by its name alone; anybody
+        // else with their wallet, as they can have several
+        const ownWallet = getRelatedOwnWallet(this.transaction)
+        const related = ownWallet
+          ? getUserAccountWalletName(ownWallet, this.$gettext)
+          : getRelatedFullName(this.transaction, this.$gettext)
         if (!this.transaction?.isPaymentRequest) {
           return related
         }

@@ -76,7 +76,11 @@
                 transaction-party-name
               "
             >
-              {{ recipientName }}
+              <OwnWalletTitle
+                v-if="relatedOwnWallet"
+                :wallet="relatedOwnWallet"
+              />
+              <template v-else>{{ transactions[0].related }}</template>
             </p>
             <p
               v-if="relatedWalletLine"
@@ -193,11 +197,11 @@
   import applyDecorators from "@/utils/applyDecorators"
   import {
     getOwnWalletLine,
-    getOwnWalletTitle,
     getRelatedOwnWallet,
     getRelatedWalletLine,
     getUserAccount,
   } from "@/utils/account"
+  import OwnWalletTitle from "./OwnWalletTitle.vue"
   import TransactionItem from "./TransactionItem.vue"
   import WorkflowIndicator from "./WorkflowIndicator.vue"
 
@@ -222,6 +226,7 @@
   @Options({
     name: "ConfirmPaymentModal",
     components: {
+      OwnWalletTitle,
       TransactionItem,
       WorkflowIndicator,
     },
@@ -471,15 +476,9 @@
           ? this.$gettext("to")
           : this.$gettext("from")
       },
-      recipientName() {
-        if (this.relatedOwnWallet) {
-          return getOwnWalletTitle(this.relatedOwnWallet, this.$gettext)
-        }
-        return this.transactions[0].related
-      },
       /**
        * The other wallet of the user, for a payment between two wallets
-       * of the user: it is named as the user's, as in "My wallet Shop".
+       * of the user: it is named as the user's, as in "My wallet: Shop".
        */
       relatedOwnWallet(): any {
         if (!this.isPayment) return null

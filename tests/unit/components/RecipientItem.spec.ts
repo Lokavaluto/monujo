@@ -71,11 +71,11 @@ describe("RecipientItem public wallet name", () => {
 })
 
 describe("RecipientItem for another wallet of the user", () => {
-  const renderOwnWallet = (ownWalletTitle?: string) =>
+  const renderOwnWallet = (ownWallet?: Record<string, unknown>) =>
     mount(RecipientItem, {
       props: {
         recipient: { name: "Alice", walletLabel: "Shop", hasSiblingWallets: true },
-        ownWalletTitle,
+        ownWallet,
       },
       global: {
         mocks: {
@@ -87,8 +87,10 @@ describe("RecipientItem for another wallet of the user", () => {
     })
 
   it("is named as the user's wallet, without a favorite star", () => {
-    const wrapper = renderOwnWallet("My wallet Shop")
-    expect(wrapper.get(".recipient-name").text()).toBe("My wallet Shop")
+    const wrapper = renderOwnWallet({ label: "Shop" })
+    expect(wrapper.get(".recipient-name").text()).toBe("My wallet: Shop")
+    // Only the name of the wallet is in bold
+    expect(wrapper.get(".own-wallet-title-name").text()).toBe("Shop")
     expect(wrapper.find(".wallet-label").exists()).toBe(false)
     expect(wrapper.find("#toggle-fav").exists()).toBe(false)
   })

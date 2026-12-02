@@ -242,19 +242,19 @@ msgstr "Avez-vous déjà créé un compte ?"
 msgid "Amount"
 msgstr "Montant"
 
-#: src/components/MoneyTransaction.vue:284
+#: src/components/MoneyTransaction.vue:277
 msgid "Amount to request must be a number greater than 0"
 msgstr "Le montant demandé doit être un nombre positif"
 
-#: src/components/MoneyTransaction.vue:293
+#: src/components/MoneyTransaction.vue:286
 msgid "Amount to send is too large (<= %{ maxValue })"
 msgstr "Le montant envoyé est trop grand (<= %{ maxValue})"
 
-#: src/components/MoneyTransaction.vue:280
+#: src/components/MoneyTransaction.vue:273
 msgid "Amount to send must be a number greater than 0"
 msgstr "Le montant envoyé doit être un nombre positif"
 
-#: src/components/MoneyTransaction.vue:301
+#: src/components/MoneyTransaction.vue:294
 msgid "Amount to send must be a number with not more than 2 decimals"
 msgstr "Le montant envoyé doit être un nombre n'ayant pas plus de 2 décimales"
 
@@ -294,7 +294,7 @@ msgstr "Une erreur est survenue lors de la mise en favoris."
 msgid "An error occurred while archiving the account"
 msgstr "Une erreur est survenue lors de l'archivage du compte"
 
-#: src/components/ConfirmPaymentModal.vue:615
+#: src/components/ConfirmPaymentModal.vue:614
 msgid ""
 "An error occurred while deleting top-up request, please try again or contact "
 "an administrator"
@@ -320,7 +320,7 @@ msgstr "Une erreur s’est produite lors de la recherche du destinataire."
 msgid "An error occurred while synchronizing"
 msgstr "Une erreur est survenue lors de la synchronisation"
 
-#: src/components/ConfirmPaymentModal.vue:643
+#: src/components/ConfirmPaymentModal.vue:642
 msgid "An issue occurred upon the approval of the credit request of %{ name }"
 msgstr ""
 "Il y a eu un problème lors de la tentative de validation de la demande de "
@@ -454,7 +454,7 @@ msgstr ""
 "Une erreur inattendue est survenue pendant le chargement des portefeuilles. "
 "Veuillez nous excuser pour le désagrément."
 
-#: src/components/RecipientItem.vue:93
+#: src/components/RecipientItem.vue:97
 msgid ""
 "An unexpected issue occurred while switching this recipient favorite status"
 msgstr ""
@@ -486,7 +486,7 @@ msgstr ""
 "Une erreur serveur inattendue est survenue lors de la récupération des "
 "limites de crédit mutuel"
 
-#: src/components/ConfirmPaymentModal.vue:547
+#: src/components/ConfirmPaymentModal.vue:546
 msgid "An unexpected server error occurred while fetching pending topup list"
 msgstr ""
 "Il y a eu un problème lors de la tentative de téléchargement de la liste des "
@@ -505,11 +505,11 @@ msgstr ""
 "Il y a eu un problème lors de la tentative de téléchargement de la liste des "
 "demandes de rechargement"
 
-#: src/components/ConfirmPaymentModal.vue:129
 #: src/components/ConfirmPaymentModal.vue:130
-#: src/components/ConfirmPaymentModal.vue:155
-#: src/components/ConfirmPaymentModal.vue:168
+#: src/components/ConfirmPaymentModal.vue:131
+#: src/components/ConfirmPaymentModal.vue:159
 #: src/components/ConfirmPaymentModal.vue:172
+#: src/components/ConfirmPaymentModal.vue:176
 #: src/components/PendingAccounts.vue:64 src/components/PendingAccounts.vue:65
 #: src/components/PendingAccounts.vue:68 src/components/PendingAccounts.vue:70
 #: src/components/PendingAccounts.vue:74 src/components/PendingAccounts.vue:80
@@ -615,7 +615,7 @@ msgstr "Annuler la demande de paiement"
 msgid "Cancel request"
 msgstr "Annuler la demande"
 
-#: src/components/TransactionItem.vue:278
+#: src/components/TransactionItem.vue:286
 msgid "cancelled"
 msgstr "annulée"
 
@@ -865,11 +865,11 @@ msgstr "Débit"
 msgid "Decrease frequency"
 msgstr "Diminuer la fréquence"
 
-#: src/components/ConfirmPaymentModal.vue:122
 #: src/components/ConfirmPaymentModal.vue:123
-#: src/components/ConfirmPaymentModal.vue:148
-#: src/components/ConfirmPaymentModal.vue:154
+#: src/components/ConfirmPaymentModal.vue:124
+#: src/components/ConfirmPaymentModal.vue:152
 #: src/components/ConfirmPaymentModal.vue:158
+#: src/components/ConfirmPaymentModal.vue:162
 #: src/components/RecurrentContractModal.vue:103
 #: src/components/RecurrentContractModal.vue:104
 #: src/components/RecurrentContractModal.vue:121
@@ -1144,7 +1144,7 @@ msgstr "Filtrer par statut :"
 msgid "Firstname"
 msgstr "Prénom"
 
-#: src/components/ConfirmPaymentModal.vue:469
+#: src/components/ConfirmPaymentModal.vue:474
 msgid "for"
 msgstr "pour"
 
@@ -1157,7 +1157,7 @@ msgstr "Mot de passe oublié ?"
 msgid "Frequency interval"
 msgstr "Intervalle de fréquence"
 
-#: src/components/ConfirmPaymentModal.vue:472
+#: src/components/ConfirmPaymentModal.vue:477
 #: src/components/MoneyRequestModal.vue:104
 #: src/components/MoneyRequestModal.vue:105
 #: src/components/MoneyRequestModal.vue:143
@@ -1169,7 +1169,7 @@ msgstr "Intervalle de fréquence"
 #: src/components/RecurrentContractModal.vue:32
 #: src/components/RecurrentContractModal.vue:36
 #: src/components/RecurrentContractModal.vue:40
-#: src/components/TransactionItem.vue:268
+#: src/components/TransactionItem.vue:276
 msgid "from"
 msgstr "De"
 
@@ -1285,9 +1285,9 @@ msgstr "E-mail invalide."
 msgid "Invalid QR code content format"
 msgstr "Format du code QR invalide"
 
-#: src/components/ConfirmPaymentModal.vue:232
-#: src/components/ConfirmPaymentModal.vue:452
-#: src/components/TransactionItem.vue:194
+#: src/components/ConfirmPaymentModal.vue:237
+#: src/components/ConfirmPaymentModal.vue:457
+#: src/components/TransactionItem.vue:198
 msgid "invoiced"
 msgstr "facturée"
 
@@ -1428,6 +1428,10 @@ msgstr "Mes demandes de crédit non payées"
 msgid "My wallet %{ name }"
 msgstr "Mon portefeuille %{ name }"
 
+#: src/components/OwnWalletTitle.vue:26
+msgid "My wallet:"
+msgstr "Mon portefeuille :"
+
 #: src/components/RecipientSelector.vue:42
 #: src/components/RecipientSelector.vue:43
 #: src/components/RecipientSelector.vue:52
@@ -1548,11 +1552,11 @@ msgstr "Aucune transaction à afficher"
 msgid "Not a member yet ?"
 msgstr "Pas encore adhérent ?"
 
-#: src/components/ConfirmPaymentModal.vue:132
 #: src/components/ConfirmPaymentModal.vue:133
-#: src/components/ConfirmPaymentModal.vue:158
-#: src/components/ConfirmPaymentModal.vue:175
-#: src/components/ConfirmPaymentModal.vue:178
+#: src/components/ConfirmPaymentModal.vue:134
+#: src/components/ConfirmPaymentModal.vue:162
+#: src/components/ConfirmPaymentModal.vue:179
+#: src/components/ConfirmPaymentModal.vue:182
 #: src/components/PaymentRequestModal.vue:103
 #: src/components/PaymentRequestModal.vue:104
 #: src/components/PaymentRequestModal.vue:117
@@ -1581,7 +1585,7 @@ msgstr "Opération annulée"
 msgid "Other recipients"
 msgstr "Autres destinataires"
 
-#: src/components/TransactionItem.vue:276
+#: src/components/TransactionItem.vue:284
 msgid "paid"
 msgstr "payée"
 
@@ -1619,12 +1623,12 @@ msgstr "Le mot de passe doit contenir au moins une lettre majuscule"
 msgid "Passwords do not match"
 msgstr "Le mot de passe entré n'est pas identique"
 
-#: src/components/ConfirmPaymentModal.vue:125
 #: src/components/ConfirmPaymentModal.vue:126
-#: src/components/ConfirmPaymentModal.vue:151
-#: src/components/ConfirmPaymentModal.vue:157
+#: src/components/ConfirmPaymentModal.vue:127
+#: src/components/ConfirmPaymentModal.vue:155
 #: src/components/ConfirmPaymentModal.vue:161
-#: src/components/ConfirmPaymentModal.vue:164
+#: src/components/ConfirmPaymentModal.vue:165
+#: src/components/ConfirmPaymentModal.vue:168
 #: src/components/PaymentRequestModal.vue:101
 #: src/components/PaymentRequestModal.vue:108
 #: src/components/PaymentRequestModal.vue:113
@@ -1646,7 +1650,7 @@ msgstr ""
 "Le paiement a été effectué, mais le statut de la demande n’a pas pu être mis "
 "à jour. Veuillez contacter votre administrateur."
 
-#: src/components/ConfirmPaymentModal.vue:286
+#: src/components/ConfirmPaymentModal.vue:291
 msgid "Payment confirmation"
 msgstr "Confirmation de paiement"
 
@@ -1701,14 +1705,14 @@ msgstr ""
 msgid "Payment requested"
 msgstr "Paiement demandé"
 
-#: src/components/ConfirmPaymentModal.vue:299
+#: src/components/ConfirmPaymentModal.vue:304
 msgid "Payment sent"
 msgstr "Paiement envoyé"
 
-#: src/components/ConfirmPaymentModal.vue:103
 #: src/components/ConfirmPaymentModal.vue:104
-#: src/components/ConfirmPaymentModal.vue:108
-#: src/components/ConfirmPaymentModal.vue:128
+#: src/components/ConfirmPaymentModal.vue:105
+#: src/components/ConfirmPaymentModal.vue:109
+#: src/components/ConfirmPaymentModal.vue:132
 msgid "Payment was done in %{nbTransactions} transactions:"
 msgstr "Le paiement a été effectué en %{nbTransactions} opérations :"
 
@@ -1721,11 +1725,11 @@ msgstr "Le paiement a été effectué en %{nbTransactions} opérations :"
 msgid "Payment will be done in %{nbTransactions} transactions:"
 msgstr "Le paiement sera effectué en %{nbTransactions} opérations :"
 
-#: src/components/TransactionItem.vue:275
+#: src/components/TransactionItem.vue:283
 msgid "pending"
 msgstr "en attente"
 
-#: src/components/ConfirmPaymentModal.vue:309
+#: src/components/ConfirmPaymentModal.vue:314
 msgid "Pending top-up requested"
 msgstr "Rechargement en attente demandé"
 
@@ -1848,9 +1852,9 @@ msgstr ""
 msgid "Preferences"
 msgstr "Préférences"
 
-#: src/components/ConfirmPaymentModal.vue:233
-#: src/components/ConfirmPaymentModal.vue:453
-#: src/components/TransactionItem.vue:195
+#: src/components/ConfirmPaymentModal.vue:238
+#: src/components/ConfirmPaymentModal.vue:458
+#: src/components/TransactionItem.vue:199
 msgid "processed"
 msgstr "traitée"
 
@@ -1887,13 +1891,13 @@ msgstr "Code QR - demande de paiement à %{ name } de %{ amount } %{ currency }"
 msgid "QR code wallet - %{name}"
 msgstr "Code QR portefeuille - %{ name }"
 
-#: src/components/ConfirmPaymentModal.vue:231
-#: src/components/ConfirmPaymentModal.vue:451
-#: src/components/TransactionItem.vue:193
+#: src/components/ConfirmPaymentModal.vue:236
+#: src/components/ConfirmPaymentModal.vue:456
+#: src/components/TransactionItem.vue:197
 msgid "received"
 msgstr "reçue"
 
-#: src/components/ConfirmPaymentModal.vue:426
+#: src/components/ConfirmPaymentModal.vue:431
 msgid "Received %{amount}"
 msgstr "%{amount} reçu"
 
@@ -1938,11 +1942,11 @@ msgstr "Selection du destinataire de paiement"
 msgid "Reconversion"
 msgstr "Reconversion"
 
-#: src/components/ConfirmPaymentModal.vue:305
+#: src/components/ConfirmPaymentModal.vue:310
 msgid "Reconversion %{ reconversionStatus }"
 msgstr "Reconversion %{ reconversionStatus }"
 
-#: src/components/ConfirmPaymentModal.vue:288
+#: src/components/ConfirmPaymentModal.vue:293
 msgid "Reconversion details"
 msgstr "Détails de la reconversion"
 
@@ -2002,7 +2006,7 @@ msgstr "Refuser"
 msgid "Refuse payment request"
 msgstr "Refuser la demande de paiement"
 
-#: src/components/TransactionItem.vue:277
+#: src/components/TransactionItem.vue:285
 msgid "refused"
 msgstr "refusée"
 
@@ -2057,7 +2061,7 @@ msgstr "Recevoir"
 msgid "Request refused by remote server. Contact your administrator"
 msgstr "Refus du serveur distant, contactez votre administrateur"
 
-#: src/components/ConfirmPaymentModal.vue:418
+#: src/components/ConfirmPaymentModal.vue:423
 msgid "Requested %{amount}"
 msgstr "%{amount} demandé"
 
@@ -2192,13 +2196,13 @@ msgstr "Envoyer"
 msgid "Send money"
 msgstr "Envoyer de l'argent"
 
-#: src/components/ConfirmPaymentModal.vue:230
-#: src/components/ConfirmPaymentModal.vue:449
-#: src/components/TransactionItem.vue:192
+#: src/components/ConfirmPaymentModal.vue:235
+#: src/components/ConfirmPaymentModal.vue:454
+#: src/components/TransactionItem.vue:196
 msgid "sent"
 msgstr "envoyée"
 
-#: src/components/ConfirmPaymentModal.vue:422
+#: src/components/ConfirmPaymentModal.vue:427
 msgid "Sent %{amount}"
 msgstr "%{amount} envoyé"
 
@@ -2490,8 +2494,8 @@ msgstr ""
 msgid "The maximum top up amount must be equal or less than %{ amount }"
 msgstr "Le montant à créditer doit être égal ou inférieur à %{ amount }"
 
-#: src/components/MoneyTransaction.vue:325
-#: src/components/MoneyTransaction.vue:340
+#: src/components/MoneyTransaction.vue:318
+#: src/components/MoneyTransaction.vue:333
 msgid "the message description is too long"
 msgstr "Le message de description est trop long"
 
@@ -2524,11 +2528,11 @@ msgstr ""
 "Le portefeuille administrateur sélectionné n’est pas autorisé à créditer de "
 "la monnaie."
 
-#: src/components/ConfirmPaymentModal.vue:623
+#: src/components/ConfirmPaymentModal.vue:622
 msgid "The top-up request has been successfully deleted"
 msgstr "Votre demande de rechargement a été supprimée"
 
-#: src/components/ConfirmPaymentModal.vue:565
+#: src/components/ConfirmPaymentModal.vue:564
 msgid "The Top-up request has been successfully payed"
 msgstr "Votre demande de rechargement a été traitée avec succès"
 
@@ -2641,14 +2645,14 @@ msgstr "Ce QR code représente une demande de transfert, pas un portefeuille"
 msgid "This recipient can not be paid from the selected account."
 msgstr "Ce destinataire ne peut pas être payé depuis le compte sélectionné."
 
-#: src/components/ConfirmPaymentModal.vue:359
+#: src/components/ConfirmPaymentModal.vue:364
 msgid ""
 "This top-up request has been paid by the user and is waiting for approval"
 msgstr ""
 "Cette demande de rechargement a été payée par l'utilisateur et est en "
 "attente de validation"
 
-#: src/components/ConfirmPaymentModal.vue:367
+#: src/components/ConfirmPaymentModal.vue:372
 msgid ""
 "This top-up request is waiting for an administrator of your local currency "
 "to validate it"
@@ -2656,10 +2660,10 @@ msgstr ""
 "Cette demande de recharge est en attente de validation par un administrateur "
 "de votre monnaie locale"
 
-#: src/components/ConfirmPaymentModal.vue:116
-#: src/components/ConfirmPaymentModal.vue:91
+#: src/components/ConfirmPaymentModal.vue:120
 #: src/components/ConfirmPaymentModal.vue:92
-#: src/components/ConfirmPaymentModal.vue:96
+#: src/components/ConfirmPaymentModal.vue:93
+#: src/components/ConfirmPaymentModal.vue:97
 msgid ""
 "This transaction has an unrecognized currency. Please contact your "
 "administrator."
@@ -2689,7 +2693,7 @@ msgstr ""
 "Ce portefeuille n'est pas autorisé à envoyer de l'argent vers votre "
 "portefeuille %{ name }"
 
-#: src/components/ConfirmPaymentModal.vue:471
+#: src/components/ConfirmPaymentModal.vue:476
 #: src/components/MoneyRequestModal.vue:111
 #: src/components/MoneyRequestModal.vue:112
 #: src/components/MoneyRequestModal.vue:150
@@ -2705,7 +2709,7 @@ msgstr ""
 #: src/components/RecurrentContractModal.vue:78
 #: src/components/RecurrentContractModal.vue:82
 #: src/components/RecurrentContractModal.vue:99
-#: src/components/TransactionItem.vue:267
+#: src/components/TransactionItem.vue:275
 msgid "to"
 msgstr "à"
 
@@ -2736,7 +2740,7 @@ msgstr "Recharger"
 msgid "Top up my account"
 msgstr "Créditer mon compte"
 
-#: src/components/ConfirmPaymentModal.vue:651
+#: src/components/ConfirmPaymentModal.vue:650
 msgid ""
 "Top up request from %{ name } of %{ amount } %{ currency } was validated."
 msgstr ""
@@ -2757,15 +2761,15 @@ msgstr "Rechargement en attente de validation de la part d'un administrateur"
 msgid "Top-up"
 msgstr "Rechargement"
 
-#: src/components/ConfirmPaymentModal.vue:287
+#: src/components/ConfirmPaymentModal.vue:292
 msgid "Top-up details"
 msgstr "Détails de l'opération"
 
-#: src/components/ConfirmPaymentModal.vue:303
+#: src/components/ConfirmPaymentModal.vue:308
 msgid "Top-up received"
 msgstr "Rechargement reçu"
 
-#: src/components/ConfirmPaymentModal.vue:289
+#: src/components/ConfirmPaymentModal.vue:294
 msgid "Top-up request"
 msgstr "Demande de rechargement"
 
@@ -2773,7 +2777,7 @@ msgstr "Demande de rechargement"
 msgid "Top-up request has been successfully created"
 msgstr "Votre demande de rechargement a été créé avec succès."
 
-#: src/components/ConfirmPaymentModal.vue:302
+#: src/components/ConfirmPaymentModal.vue:307
 msgid "Top-up requested"
 msgstr "Rechargement demandé"
 
@@ -2781,7 +2785,7 @@ msgstr "Rechargement demandé"
 msgid "Totals"
 msgstr "Totaux"
 
-#: src/components/ConfirmPaymentModal.vue:285
+#: src/components/ConfirmPaymentModal.vue:290
 msgid "Transaction details"
 msgstr "Détails de l'opération"
 
@@ -2812,11 +2816,11 @@ msgstr "Liste des transactions du %{ dateBeginStr } au %{ dateEndStr }"
 msgid "Transaction list shared"
 msgstr "Liste des transactions partagée"
 
-#: src/components/ConfirmPaymentModal.vue:298
+#: src/components/ConfirmPaymentModal.vue:303
 msgid "Transaction processed"
 msgstr "Opération traitée"
 
-#: src/components/ConfirmPaymentModal.vue:297
+#: src/components/ConfirmPaymentModal.vue:302
 msgid "Transaction sent"
 msgstr "Opération envoyée"
 
@@ -2862,7 +2866,7 @@ msgstr "Indisponible"
 msgid "Unavailable"
 msgstr "Indisponible"
 
-#: src/components/MoneyTransaction.vue:314
+#: src/components/MoneyTransaction.vue:307
 msgid ""
 "Unexpected amount received. Try to reenter your amount, and if the problem "
 "persists please contact your administator."
@@ -3230,7 +3234,7 @@ msgstr ""
 msgid "your pending accounts"
 msgstr "vos comptes en attente de création"
 
-#: src/components/ConfirmPaymentModal.vue:376
+#: src/components/ConfirmPaymentModal.vue:381
 msgid "Your top-up request is waiting for you to pay it or delete it"
 msgstr ""
 "Votre demande de rechargement est en attente d'être payée ou supprimée par "
