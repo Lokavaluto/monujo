@@ -29,8 +29,7 @@
       <template v-if="mode !== 'small'">
         <h5
           v-if="
-            (transaction.isTopUp || transaction.isReconversion) &&
-            type !== 'topUpsPendingForApproval'
+            (transaction.isTopUp || transaction.isReconversion) && !isAdminTopUp
           "
           class="custom-card-type"
         >
@@ -113,6 +112,10 @@
           :class="transaction.state"
         >
           {{ paymentRequestStateLabel }}
+        </span>
+        <span v-else-if="type === 'topUpsInError'" class="top-up-state error">
+          <fa-icon icon="triangle-exclamation" class="mr-1" />
+          {{ $gettext("in error") }}
         </span>
         <fa-icon
           v-else-if="!transaction.isRecurrentContract"
@@ -220,6 +223,11 @@
     computed: {
       ...mapGetters(["numericFormat", "relativeDateFormat", "dateFormat"]),
       ...mapModuleState("lokapi", ["userProfile"]),
+
+      /** A top-up listed for the administrators: named by its party. */
+      isAdminTopUp(): boolean {
+        return ["topUpsPendingForApproval", "topUpsInError"].includes(this.type)
+      },
 
       reconversionStatus() {
         return this.reconversionStatusTranslations[
@@ -443,12 +451,18 @@
     font-weight: bold;
   }
 
-  .payment-request-state {
+  .payment-request-state,
+  .top-up-state {
     margin-left: 0.5em;
     padding: 0.15rem 0.5rem;
     border-radius: 1rem;
     font-weight: 500;
     font-size: 0.85em;
+
+    &.error {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
 
     &.open {
       background-color: #fff3cd;

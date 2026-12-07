@@ -463,6 +463,52 @@ describe("ConfirmPaymentModal", () => {
     })
   })
 
+  describe("Top-ups in error", () => {
+    // As an administrator opens it from the list of top-ups in error
+    const mountInError = (topUp: Record<string, any> = {}) =>
+      mountModal({
+        type: "topUpsInError",
+        transaction: {
+          ...creditRequest,
+          paid: true,
+          isInError: true,
+          errorMessage: "The Odoo wallet has no wallet in currency LEM.",
+          requester: { id: "other", name: "Payer" },
+          ...topUp,
+        },
+      })
+
+    it("shows the reason of the error", () => {
+      const { wrapper, names, buttons } = mountInError()
+      expect(wrapper.get(".custom-card-title").text()).toBe("Top-up in error")
+      expect(wrapper.get("p.amount").text()).toBe("Requested 12.50 LEM")
+      expect(names()).toEqual(["Payer", "Recipient"])
+      expect(wrapper.get(".top-up-error").text()).toContain(
+        "Reason of the error"
+      )
+      expect(wrapper.get(".top-up-error-reason").text()).toBe(
+        "The Odoo wallet has no wallet in currency LEM."
+      )
+      expect(buttons()).toEqual(["Ok"])
+    })
+
+    it("tells when no reason was recorded", () => {
+      const { wrapper } = mountInError({ errorMessage: null })
+      expect(wrapper.get(".top-up-error-reason").text()).toBe(
+        "No reason was recorded"
+      )
+    })
+
+    it("shows no reason for a top-up waiting for approval", () => {
+      const { wrapper, buttons } = mountModal({
+        type: "topUpsPendingForApproval",
+        transaction: { ...creditRequest, paid: true },
+      })
+      expect(wrapper.find(".top-up-error").exists()).toBe(false)
+      expect(buttons()).toEqual(["Approve", "Ok"])
+    })
+  })
+
   describe("Top-up actions", () => {
     it("cancels a request, refreshes transactions and balances, then closes", async () => {
       const cancel = vi.fn().mockResolvedValue(undefined)

@@ -22,6 +22,7 @@ function wallet(ident: string, rights = false) {
     canSearchAllRecipients: vi.fn(async () => rights),
     getStagingUserAccounts: vi.fn(async () => [] as any[]),
     getCreditRequests: vi.fn(async () => [] as any[]),
+    getCreditRequestsInError: vi.fn(async () => [] as any[]),
   }
 }
 
@@ -107,6 +108,50 @@ describe("pending items use the selected admin wallet", () => {
     await flushPromises()
     expect(admin.getCreditRequests).toHaveBeenCalledOnce()
     expect(wrapper.emitted("hasCredits")?.[0]).toEqual([true])
+    wrapper.unmount()
+  })
+
+  /** Sections of the list, as [title, types of its rows]. */
+  const sections = (wrapper: any) =>
+    wrapper.findAll(".section-card").map((section: any) => [
+      section.get("h2").text(),
+      section.findAllComponents({name:"TransactionItem"}).map((row: any) => row.props("type")),
+    ])
+  const mountCredits = (admin: any) => mount(PendingCredits, {props:{adminWallet:admin},global:{
+    mocks:{$gettext:gettext},
+    stubs:{TransactionItem:{name:"TransactionItem",props:["transaction","type"],template:"<div />"}},
+  }})
+
+  it("lists the top-ups in error apart from those waiting for approval", async () => {
+    const admin = wallet("admin", true)
+    admin.getCreditRequests.mockResolvedValue([{jsonData:{odoo:{credit_id:9}}}])
+    admin.getCreditRequestsInError.mockResolvedValue([
+      {jsonData:{odoo:{credit_id:10}}}, {jsonData:{odoo:{credit_id:11}}},
+    ])
+    const wrapper = mountCredits(admin)
+    await flushPromises()
+    expect(sections(wrapper)).toEqual([
+      ["Top up requests waiting for approval", ["topUpsPendingForApproval"]],
+      ["Top up requests in error", ["topUpsInError", "topUpsInError"]],
+    ])
+    wrapper.unmount()
+  })
+
+  it("shows the top-ups in error alone when none waits for approval", async () => {
+    const admin = wallet("admin", true)
+    admin.getCreditRequestsInError.mockResolvedValue([{jsonData:{odoo:{credit_id:10}}}])
+    const wrapper = mountCredits(admin)
+    await flushPromises()
+    expect(sections(wrapper)).toEqual([["Top up requests in error", ["topUpsInError"]]])
+    expect(wrapper.emitted("hasCredits")?.[0]).toEqual([true])
+    wrapper.unmount()
+  })
+
+  it("shows nothing without any top-up to handle", async () => {
+    const wrapper = mountCredits(wallet("admin", true))
+    await flushPromises()
+    expect(sections(wrapper)).toEqual([])
+    expect(wrapper.emitted("hasCredits")?.[0]).toEqual([false])
     wrapper.unmount()
   })
 })

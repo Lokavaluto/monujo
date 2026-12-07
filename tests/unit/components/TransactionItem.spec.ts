@@ -51,6 +51,52 @@ describe("TransactionItem.vue", () => {
     )
   })
 
+  it("marks a top-up in error of the administration list, named by its party", () => {
+    const mountItem = (type: string) =>
+      mount(TransactionItem, {
+        props: { transaction: baseTransaction, type },
+        global: {
+          stubs: { WorkflowIndicator: true, "fa-icon": true },
+          mocks: {
+            $gettext: (msg: string) => msg,
+            $config: {},
+            $modal: { open: vi.fn() },
+          },
+        },
+      })
+
+    const inError = mountItem("topUpsInError")
+    expect(inError.find("h4.custom-card-related").text()).toBe(
+      "Related Fallback"
+    )
+    expect(inError.get(".top-up-state.error").text()).toBe("in error")
+    expect(inError.find("fa-icon-stub[icon='check']").exists()).toBe(false)
+
+    const pending = mountItem("topUpsPendingForApproval")
+    expect(pending.find(".top-up-state").exists()).toBe(false)
+  })
+
+  it("opens a top-up in error on its reason", async () => {
+    const open = vi.fn()
+    const wrapper = mount(TransactionItem, {
+      props: { transaction: baseTransaction, type: "topUpsInError" },
+      global: {
+        stubs: { WorkflowIndicator: true, "fa-icon": true },
+        mocks: { $gettext: (msg: string) => msg, $config: {}, $modal: { open } },
+      },
+    })
+
+    await wrapper.trigger("click")
+
+    expect(open).toHaveBeenCalledWith(
+      "ConfirmPaymentModal",
+      expect.objectContaining({
+        transaction: baseTransaction,
+        type: "topUpsInError",
+      })
+    )
+  })
+
   it("keeps generic top-up label in regular dashboard context", () => {
     const wrapper = mount(TransactionItem, {
       props: {
