@@ -158,34 +158,36 @@
       </BankAccountItem>
     </div>
 
-    <div
-      class="inactive section-card"
+    <FoldableSectionCard
+      id="inactive-accounts"
+      class="inactive"
       v-if="inactiveVirtualAccounts.length > 0"
+      :isFolded="true"
+      :title="$gettext('Inactive accounts')"
+      :count="inactiveVirtualAccounts.length"
     >
-      <h2 class="custom-card-title">
-        {{ $gettext("Inactive accounts") }}
-      </h2>
-      <p>
+      <p class="disabled-accounts-info">
         {{ $gettext("These accounts were disabled") }}
       </p>
       <BankAccountItem
         v-for="account in inactiveVirtualAccounts"
         :key="account.id"
-        class="mb-5"
+        class="disabled-account"
         :account="account"
       >
         <template v-slot:name>{{ account.name() }}</template>
       </BankAccountItem>
-    </div>
+    </FoldableSectionCard>
 
-    <div
-      class="inactive section-card"
+    <FoldableSectionCard
+      id="disabled-accounts"
+      class="inactive"
       v-if="pathologicalVirtualAccounts.length > 0"
+      :isFolded="true"
+      :title="$gettext('Disabled accounts')"
+      :count="pathologicalVirtualAccounts.length"
     >
-      <h2 class="custom-card-title">
-        {{ $gettext("Disabled accounts") }}
-      </h2>
-      <p>
+      <p class="disabled-accounts-info">
         {{
           $gettext(
             "The accounts listed below are disabled, if this is not expected please contact an administrator"
@@ -195,12 +197,12 @@
       <BankAccountItem
         v-for="account in pathologicalVirtualAccounts"
         :key="account.id"
-        class="mb-5"
+        class="disabled-account"
         :account="account"
       >
         <template v-slot:name>{{ account.name() }}</template>
       </BankAccountItem>
-    </div>
+    </FoldableSectionCard>
   </div>
 </template>
 
@@ -209,6 +211,7 @@
   import { mapGetters, mapState } from "vuex"
   import { UIError } from "@/exception"
   import BankAccountItem from "./BankAccountItem.vue"
+  import FoldableSectionCard from "./FoldableSectionCard.vue"
   import Loading from "vue-loading-overlay"
   import "vue-loading-overlay/dist/css/index.css"
   import { mapModuleState } from "@/utils/vuex"
@@ -232,6 +235,7 @@
     },
     components: {
       BankAccountItem,
+      FoldableSectionCard,
       Loading,
     },
     mounted() {
@@ -363,5 +367,12 @@
   .account:not(.selected) :deep(.custom-inner-card) {
     opacity: 0.8;
     border: 1px #eee solid;
+  }
+  .disabled-accounts-info {
+    font-style: italic;
+  }
+  // Space between the wallets only: the section ends at its last wallet.
+  .disabled-account + .disabled-account {
+    margin-top: 1.5rem;
   }
 </style>
