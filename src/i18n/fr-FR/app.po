@@ -904,10 +904,7 @@ msgstr "Description"
 msgid "Disabled"
 msgstr "Désactivé"
 
-#: src/components/TheBankAccountList.vue:122
-#: src/components/TheBankAccountList.vue:123
-#: src/components/TheBankAccountList.vue:183
-#: src/components/TheBankAccountList.vue:186
+#: src/components/TheBankAccountList.vue:187
 msgid "Disabled accounts"
 msgstr "Comptes désactivés"
 
@@ -1113,7 +1110,7 @@ msgstr "Impossible de lire le fichier"
 msgid "Failed to read the file contents"
 msgstr "Le contenu du fichier n'a pas pu être lu"
 
-#: src/components/TheBankAccountList.vue:291
+#: src/components/TheBankAccountList.vue:295
 msgid "Failed to refresh account informations"
 msgstr "Échec de la mise à jour des informations du compte"
 
@@ -1241,9 +1238,6 @@ msgstr "Importer un fichier"
 msgid "Import payment requests"
 msgstr "Importer des demandes de paiement"
 
-#: src/components/TheBankAccountList.vue:110
-#: src/components/TheBankAccountList.vue:111
-#: src/components/TheBankAccountList.vue:163
 #: src/components/TheBankAccountList.vue:166
 msgid "Inactive accounts"
 msgstr "Comptes désactivés"
@@ -2364,10 +2358,10 @@ msgstr "CGU"
 msgid "The 0x prefix in wallet addresses is optional."
 msgstr "Le préfixe 0x dans les adresses de portefeuille est facultatif."
 
-#: src/components/TheBankAccountList.vue:126
-#: src/components/TheBankAccountList.vue:127
-#: src/components/TheBankAccountList.vue:187
-#: src/components/TheBankAccountList.vue:190
+#: src/components/TheBankAccountList.vue:120
+#: src/components/TheBankAccountList.vue:121
+#: src/components/TheBankAccountList.vue:185
+#: src/components/TheBankAccountList.vue:192
 msgid ""
 "The accounts listed below are disabled, if this is not expected please "
 "contact an administrator"
@@ -2548,10 +2542,10 @@ msgstr "Le portefeuille n’a pas pu être renommé."
 msgid "The wallet name must not exceed 30 characters."
 msgstr "Le nom du portefeuille ne doit pas dépasser 30 caractères."
 
-#: src/components/TheBankAccountList.vue:113
-#: src/components/TheBankAccountList.vue:114
-#: src/components/TheBankAccountList.vue:166
-#: src/components/TheBankAccountList.vue:169
+#: src/components/TheBankAccountList.vue:110
+#: src/components/TheBankAccountList.vue:111
+#: src/components/TheBankAccountList.vue:163
+#: src/components/TheBankAccountList.vue:170
 msgid "These accounts were disabled"
 msgstr "Ces comptes ont été désactivés"
 

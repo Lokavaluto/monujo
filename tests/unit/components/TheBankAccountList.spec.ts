@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { mount } from "@vue/test-utils"
+import { reactive } from "vue"
 import TheBankAccountList from "@/components/TheBankAccountList.vue"
 
 let getters: Record<string, any>
@@ -152,7 +153,7 @@ describe("TheBankAccountList.vue - pathological accounts", () => {
     expect(wrapper.text()).not.toContain("your accounts")
   })
 
-  it("renders correct number of BankAccountItems for both active and pathological accounts", () => {
+  it("renders correct number of BankAccountItems for both active and pathological accounts", async () => {
     const activeAccounts = [makeAccount("Active")]
     const pathologicalAccounts = [
       makeAccount("Broken 1", { status: "active", isActiveAccount: false }),
@@ -163,6 +164,7 @@ describe("TheBankAccountList.vue - pathological accounts", () => {
     getters.pathologicalVirtualAccounts = pathologicalAccounts
 
     const wrapper = mountComponent()
+    await wrapper.get("#disabled-accounts button").trigger("click")
 
     const accountItems = wrapper.findAllComponents({ name: "BankAccountItem" })
     expect(accountItems.length).toBe(activeAccounts.length + pathologicalAccounts.length)
@@ -181,7 +183,7 @@ describe("TheBankAccountList.vue - pathological accounts", () => {
     expect(wrapper.text()).toContain("your pending accounts")
   })
 
-  it("shows 'Inactive accounts' section for inactive/blocked accounts", () => {
+  it("shows 'Inactive accounts' section for inactive/blocked accounts", async () => {
     const inactiveAccount = makeAccount("Inactive", {
       active: false,
       status: "inactive",
@@ -190,6 +192,7 @@ describe("TheBankAccountList.vue - pathological accounts", () => {
     getters.inactiveVirtualAccounts = [inactiveAccount]
 
     const wrapper = mountComponent()
+    await wrapper.get("#inactive-accounts button").trigger("click")
 
     expect(wrapper.text()).toContain("Inactive accounts")
     expect(wrapper.text()).toContain("These accounts were disabled")
@@ -223,5 +226,121 @@ describe("TheBankAccountList.vue - pathological accounts", () => {
     expect(wrapper.text()).toContain("your pending accounts")
     expect(wrapper.text()).toContain("Inactive accounts")
     expect(wrapper.text()).toContain("Disabled accounts")
+  })
+})
+
+describe("TheBankAccountList.vue - folding of the disabled wallets", () => {
+  beforeEach(() => {
+    // Reactive, like the store: a test can refresh the wallets
+    getters = reactive({
+      availableVirtualAccounts: [],
+      activeVirtualAccounts: [],
+      pendingVirtualAccounts: [],
+      inactiveVirtualAccounts: [],
+      pathologicalVirtualAccounts: [],
+      getBackends: () => [],
+      getCreatableBackends: () => [],
+    })
+    moduleState = {
+      accountsLoading: false,
+      accountsLoadingErrors: [],
+    }
+  })
+
+  const makeDisabledAccount = (id: string, overrides: Record<string, any> = {}) => ({
+    id,
+    active: false,
+    status: "inactive",
+    isActiveAccount: false,
+    isActiveAccountSupported: true,
+    _obj: { internalId: id },
+    name: () => id,
+    ...overrides,
+  })
+  const walletItems = (section: any) =>
+    section.findAllComponents({ name: "BankAccountItem" })
+
+  // The two sections of disabled wallets, with the getter filling each
+  const sections = [
+    ["#inactive-accounts", "inactiveVirtualAccounts", "Inactive accounts"],
+    ["#disabled-accounts", "pathologicalVirtualAccounts", "Disabled accounts"],
+  ]
+
+  it.each(sections)("does not show %s without wallets", (selector) => {
+    const wrapper = mountComponent()
+
+    expect(wrapper.find(selector).exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it.each(sections)("shows %s folded, with the number of wallets", (selector, getter, title) => {
+    getters[getter] = [makeDisabledAccount("One"), makeDisabledAccount("Two")]
+
+    const wrapper = mountComponent()
+    const section = wrapper.get(selector)
+
+    expect(section.get("h2").text().replace(/\s+/g, " ")).toBe(`${title} (2)`)
+    expect(section.get("button").attributes("aria-expanded")).toBe("false")
+    expect(walletItems(section)).toHaveLength(0)
+    expect(section.find("p").exists()).toBe(false)
+    // Still drawn as disabled wallets
+    expect(section.classes()).toContain("inactive")
+    wrapper.unmount()
+  })
+
+  it.each(sections)("unfolds and folds %s back from its title", async (selector, getter) => {
+    getters[getter] = [makeDisabledAccount("One"), makeDisabledAccount("Two")]
+    const wrapper = mountComponent()
+    const section = wrapper.get(selector)
+
+    await section.get("button").trigger("click")
+    expect(section.get("button").attributes("aria-expanded")).toBe("true")
+    expect(walletItems(section)).toHaveLength(2)
+    expect(section.find("p").exists()).toBe(true)
+
+    await section.get("button").trigger("click")
+    expect(section.get("button").attributes("aria-expanded")).toBe("false")
+    expect(walletItems(section)).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it("unfolds one section without unfolding the other", async () => {
+    getters.inactiveVirtualAccounts = [makeDisabledAccount("Blocked", { status: "blocked" })]
+    getters.pathologicalVirtualAccounts = [
+      makeDisabledAccount("Desync", { active: true, status: "active" }),
+    ]
+    const wrapper = mountComponent()
+
+    await wrapper.get("#inactive-accounts button").trigger("click")
+
+    expect(walletItems(wrapper.get("#inactive-accounts"))).toHaveLength(1)
+    expect(walletItems(wrapper.get("#disabled-accounts"))).toHaveLength(0)
+    wrapper.unmount()
+  })
+
+  it("keeps a section unfolded when the wallets are refreshed", async () => {
+    getters.inactiveVirtualAccounts = [makeDisabledAccount("One")]
+    const wrapper = mountComponent()
+    await wrapper.get("#inactive-accounts button").trigger("click")
+
+    // A refresh rebuilds the wallets as new objects
+    getters.inactiveVirtualAccounts = [makeDisabledAccount("One"), makeDisabledAccount("Two")]
+    await wrapper.vm.$nextTick()
+
+    const section = wrapper.get("#inactive-accounts")
+    expect(section.get("button").attributes("aria-expanded")).toBe("true")
+    expect(walletItems(section)).toHaveLength(2)
+    expect(section.get("h2").text().replace(/\s+/g, " ")).toBe("Inactive accounts (2)")
+    wrapper.unmount()
+  })
+
+  it("leaves the wallets in use and the pending ones unfolded", () => {
+    getters.activeVirtualAccounts = [makeDisabledAccount("Active", { active: true, status: "active", isActiveAccount: true })]
+    getters.pendingVirtualAccounts = [makeDisabledAccount("Pending", { status: "to_confirm" })]
+
+    const wrapper = mountComponent()
+
+    expect(walletItems(wrapper)).toHaveLength(2)
+    wrapper.unmount()
   })
 })
