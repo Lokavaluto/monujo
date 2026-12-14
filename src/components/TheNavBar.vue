@@ -4,7 +4,7 @@
     role="navigation"
     aria-label="main navigation"
   >
-    <div class="navbar-brand">
+    <div class="navbar-brand" :class="{ 'has-language': showLanguage }">
       <router-link
         :to="{ name: 'dashboard' }"
         class="navbar-item"
@@ -13,6 +13,11 @@
       >
         <img class="is-rounded" :src="$config.logoUrl" />
       </router-link>
+      <NavLanguage
+        v-if="showLanguage"
+        @focusin="showNav = false"
+        @click.capture="showNav = false"
+      />
       <div
         role="button"
         class="navbar-burger"
@@ -137,10 +142,11 @@
   import { Options, Vue } from "vue-class-component"
   import { mapModuleState } from "@/utils/vuex"
   import { mapGetters } from "vuex"
+  import NavLanguage from "@/components/NavLanguage.vue"
 
   @Options({
     name: "TheNavBar",
-    components: {},
+    components: { NavLanguage },
     data() {
       return {
         showNav: false,
@@ -154,6 +160,9 @@
       },
     },
     computed: {
+      showLanguage(): boolean {
+        return !this.isLog && Object.keys(this.$language.available).length > 1
+      },
       hasPreferences(): boolean {
         return this.$store.state.prefs.componentDefs.length > 0
       },
@@ -187,6 +196,22 @@
 
   .navbar {
     background-color: $top-menu-background-color;
+
+    .navbar-brand.has-language {
+      flex-grow: 1;
+
+      & + .navbar-menu {
+        flex-grow: 0;
+      }
+    }
+
+    .nav-language {
+      margin-left: auto;
+
+      & + .navbar-burger {
+        margin-left: 0;
+      }
+    }
 
     .navbar-brand,
     .navbar-item,
@@ -233,6 +258,16 @@
   }
 
   @media screen and (max-width: 1023px) {
+    .navbar-brand > .navbar-item {
+      min-width: 0;
+      flex-shrink: 1;
+    }
+
+    .nav-language,
+    .navbar-burger {
+      flex-shrink: 0;
+    }
+
     .burger-menu-overlay {
       position: fixed;
       left: 0;

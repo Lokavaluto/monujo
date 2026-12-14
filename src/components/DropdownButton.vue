@@ -5,35 +5,42 @@
       'is-active': isDropdownOpen,
     }"
     ref="dropdown"
+    @keydown.esc="closeDropdown"
+    @keydown.down.prevent="moveFocus(1)"
+    @keydown.up.prevent="moveFocus(-1)"
+    @focusout="onFocusOut"
   >
     <div class="dropdown-trigger">
       <button
-        :class="[
-          'button',
-          'custom-button-modal',
-          'has-text-weight-medium',
-          'transaction-list-download',
-        ]"
+        ref="trigger"
+        type="button"
+        :class="{
+          'button custom-button-modal has-text-weight-medium transaction-list-download':
+            !$slots.trigger,
+        }"
         :style="buttonStyle"
         :disabled="disabled"
+        :aria-label="buttonLabel"
         aria-haspopup="true"
         :aria-controls="dropdownMenuId"
         :aria-expanded="isDropdownOpen"
         @click.stop="toggleDropdown"
       >
-        <span
-          v-if="selectedOption?.image || selectedOption?.icon"
-          class="option-icon"
-        >
-          <img v-if="selectedOption.image" :src="selectedOption.image" alt="" />
-          <fa-icon v-else :icon="selectedOption.icon" />
-        </span>
-        <span class="custom-card-related label-text">
-          {{ displayLabel }}
-        </span>
-        <span v-if="!disabled" class="icon caret">
-          <fa-icon icon="fa-angle-down" class="fa-lg" />
-        </span>
+        <slot name="trigger" :open="isDropdownOpen">
+          <span
+            v-if="selectedOption?.image || selectedOption?.icon"
+            class="option-icon"
+          >
+            <img v-if="selectedOption.image" :src="selectedOption.image" alt="" />
+            <fa-icon v-else :icon="selectedOption.icon" />
+          </span>
+          <span class="custom-card-related label-text">
+            {{ displayLabel }}
+          </span>
+          <span v-if="!disabled" class="icon caret">
+            <fa-icon icon="fa-angle-down" class="fa-lg" />
+          </span>
+        </slot>
       </button>
     </div>
     <div class="dropdown-menu" :id="dropdownMenuId" role="menu">
@@ -43,13 +50,18 @@
           :key="option.value"
           href="#"
           class="dropdown-item"
+          role="menuitemradio"
+          :aria-checked="option.value === modelValue"
+          @keydown.space.prevent="onSelect(option)"
           @click.prevent="onSelect(option)"
         >
-          <span v-if="hasIcons" class="option-icon">
-            <img v-if="option.image" :src="option.image" alt="" />
-            <fa-icon v-else-if="option.icon" :icon="option.icon" />
-          </span>
-          {{ option.label }}
+          <slot name="option" :option="option">
+            <span v-if="hasIcons" class="option-icon">
+              <img v-if="option.image" :src="option.image" alt="" />
+              <fa-icon v-else-if="option.icon" :icon="option.icon" />
+            </span>
+            {{ option.label }}
+          </slot>
         </a>
       </div>
     </div>
@@ -75,6 +87,7 @@
     props: {
       options: Array as PropType<DropdownOption[]>,
       label: String,
+      buttonLabel: String,
       customWidth: String,
       modelValue: String,
       disabled: Boolean,
@@ -121,6 +134,28 @@
       },
     },
     methods: {
+      closeDropdown() {
+        if (!this.isDropdownOpen) return
+        this.isDropdownOpen = false
+        this.$refs.trigger.focus()
+      },
+      onFocusOut(event: FocusEvent) {
+        if (event.relatedTarget && !this.$el.contains(event.relatedTarget)) {
+          this.isDropdownOpen = false
+        }
+      },
+      async moveFocus(direction: number) {
+        if (this.disabled) return
+        this.isDropdownOpen = true
+        await this.$nextTick()
+        const items = Array.from(
+          this.$el.querySelectorAll(".dropdown-item")
+        ) as HTMLElement[]
+        const current = items.indexOf(document.activeElement as HTMLElement)
+        const start = direction > 0 ? 0 : items.length - 1
+        const next = (current + direction + items.length) % items.length
+        items[current === -1 ? start : next]?.focus()
+      },
       toggleDropdown() {
         if (this.disabled) return
         this.isDropdownOpen = !this.isDropdownOpen
@@ -137,7 +172,7 @@
         }
       },
       onSelect(option: DropdownOption) {
-        this.toggleDropdown()
+        this.closeDropdown()
         this.$emit("update:modelValue", option.value)
       },
     },
@@ -230,7 +265,8 @@
       width: auto;
     }
 
-    .dropdown-item:hover {
+    .dropdown-item:hover,
+    .dropdown-item:focus-visible {
       background-color: color-mix(in srgb, $color-2 90%, #000000);
     }
 
