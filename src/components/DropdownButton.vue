@@ -31,7 +31,11 @@
             v-if="selectedOption?.image || selectedOption?.icon"
             class="option-icon"
           >
-            <img v-if="selectedOption.image" :src="selectedOption.image" alt="" />
+            <img
+              v-if="selectedOption.image"
+              :src="selectedOption.image"
+              alt=""
+            />
             <fa-icon v-else :icon="selectedOption.icon" />
           </span>
           <span class="custom-card-related label-text">
@@ -75,9 +79,7 @@
   type DropdownOption = {
     value: string
     label: string
-    // Optional picture on the left of the label: the name of an icon of
-    // the app's icon library, or the URL of an image for what the library
-    // lacks (a flag). The image wins when both are given.
+    // An image URL takes precedence over a Font Awesome icon name.
     icon?: string
     image?: string
   }
@@ -108,15 +110,18 @@
       document.removeEventListener("click", this.handleOutsideClick)
     },
     computed: {
-      normalizedOptions(this: any): DropdownOption[] {
-        return this.options.map((option: DropdownOption) => ({
+      normalizedOptions(this: { options: DropdownOption[] }): DropdownOption[] {
+        return this.options.map((option) => ({
           ...option,
           value: option.value || option.label,
         }))
       },
-      selectedOption(this: any): DropdownOption | undefined {
+      selectedOption(this: {
+        normalizedOptions: DropdownOption[]
+        modelValue: string
+      }): DropdownOption | undefined {
         return this.normalizedOptions.find(
-          (option: DropdownOption) => option.value === this.modelValue
+          (option) => option.value === this.modelValue
         )
       },
       displayLabel(): string {
@@ -124,9 +129,9 @@
       },
       // As soon as one option has a picture, every row keeps its place so
       // that the labels stay aligned.
-      hasIcons(this: any): boolean {
+      hasIcons(this: { normalizedOptions: DropdownOption[] }): boolean {
         return this.normalizedOptions.some(
-          (option: DropdownOption) => option.image || option.icon
+          (option) => option.image || option.icon
         )
       },
       buttonStyle(): Record<string, string> {

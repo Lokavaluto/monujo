@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest"
 import { mount } from "@vue/test-utils"
 import DropdownButton from "@/components/DropdownButton.vue"
 
-function renderDropdown(options: any[], modelValue: string) {
+function renderDropdown(
+  options: { value: string; label: string; icon?: string; image?: string }[],
+  modelValue: string
+) {
   const wrapper = mount(DropdownButton, { props: { options, modelValue } })
   const button = wrapper.get("button")
   const items = wrapper.findAll(".dropdown-item")
@@ -41,28 +44,23 @@ describe("DropdownButton", () => {
     )
     expect(icons).toEqual(["user", "wallet"])
     expect(items.map((item) => item.text())).toEqual(["Person", "Wallet"])
-    expect(
-      button.get(".option-icon .fa-icon-stub").attributes("icon")
-    ).toBe("wallet")
+    expect(button.get(".option-icon .fa-icon-stub").attributes("icon")).toBe(
+      "wallet"
+    )
     expect(button.text()).toBe("Wallet")
   })
 
-  it("shows an image before the label, a flag for instance", () => {
+  it("uses the image when an option also has an icon", () => {
     const { button, items } = renderDropdown(
-      [
-        { value: "en-US", label: "English (US)", image: "/flags/us.svg" },
-        { value: "fr-FR", label: "Français (France)", image: "/flags/fr.svg" },
-      ],
-      "fr-FR"
+      [{ value: "user", label: "Person", icon: "user", image: "/avatar.png" }],
+      "user"
     )
 
-    const images = items.map((item) =>
-      item.get(".option-icon img").attributes("src")
-    )
-    expect(images).toEqual(["/flags/us.svg", "/flags/fr.svg"])
-    expect(button.get(".option-icon img").attributes("src")).toBe(
-      "/flags/fr.svg"
-    )
+    for (const element of [button, items[0]]) {
+      const icon = element.get(".option-icon")
+      expect(icon.get("img").attributes("src")).toBe("/avatar.png")
+      expect(icon.find(".fa-icon-stub").exists()).toBe(false)
+    }
   })
 
   it("keeps the labels aligned when only some options have an icon", () => {

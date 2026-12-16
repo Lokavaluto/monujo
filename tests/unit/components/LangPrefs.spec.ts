@@ -17,7 +17,7 @@ async function renderLangPrefs(savedLanguage: string | null) {
           available: {
             "en-US": "English (US)",
             "fr-FR": "Français (France)",
-            "eo": "Esperanto",
+            eo: "Esperanto",
           },
           current: "en-US",
         },
@@ -46,19 +46,9 @@ describe("LangPrefs", () => {
     expect(wrapper.find("select").exists()).toBe(false)
     expect(dropdown.attributes("aria-label")).toBe("Language settings")
     expect(dropdown.get("button").text()).toBe("Français (France)")
+    expect(dropdown.find(".option-icon, img").exists()).toBe(false)
     const items = dropdown.findAll(".dropdown-item").map((item) => item.text())
     expect(items).toEqual(["English (US)", "Français (France)", "Esperanto"])
-  })
-
-  it("shows the flag of each language, when it has one", async () => {
-    const { wrapper } = await renderLangPrefs("fr-FR")
-
-    const dropdown = wrapper.get(".dropdown")
-    const [english, french, esperanto] = dropdown.findAll(".dropdown-item")
-    expect(english.get("img").attributes("src")).toMatch(/us\.svg$/)
-    expect(french.get("img").attributes("src")).toMatch(/fr\.svg$/)
-    expect(esperanto.find("img").exists()).toBe(false)
-    expect(dropdown.get("button img").attributes("src")).toMatch(/fr\.svg$/)
   })
 
   it("saves and applies the language picked in the dropdown", async () => {
