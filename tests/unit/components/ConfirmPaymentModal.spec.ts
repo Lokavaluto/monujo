@@ -207,6 +207,112 @@ describe("ConfirmPaymentModal", () => {
       expect(names()).toEqual(["Recipient"])
     })
 
+    describe("wallets of the two parties", () => {
+      /** A wallet of the user, who has ``walletCount`` in its currency. */
+      const ownWallet = (label: string | undefined, walletCount: number) => {
+        const userAccounts: any = {}
+        for (let i = 0; i < walletCount; i++) userAccounts[`wallet${i}`] = {}
+        return {
+          _obj: { label, getTransactions: vi.fn(), parent: { userAccounts } },
+        }
+      }
+      const walletLines = (wrapper: any) =>
+        wrapper.findAll(".party-wallet").map((p: any) => p.text())
+
+      it("names each wallet whose owner has several", () => {
+        // Received on the unnamed wallet of the user, who has two, from the
+        // "Shop" wallet of somebody who has several too
+        const { wrapper } = mountModal({
+          type: "transactionDetail",
+          account: ownWallet(undefined, 2),
+          transaction: {
+            ...transaction,
+            relatedWalletLabel: "Shop",
+            relatedWalletHasSiblings: true,
+          },
+        })
+        expect(walletLines(wrapper)).toEqual(["Wallet main", "Wallet Shop"])
+      })
+
+      it("shows the other party alone when each side has a single wallet", () => {
+        // Even named, the only wallet of its owner needs no line
+        const { wrapper, names } = mountModal({
+          type: "transactionDetail",
+          account: ownWallet("Home", 1),
+          transaction: {
+            ...transaction,
+            relatedWalletLabel: "Shop",
+            relatedWalletHasSiblings: false,
+          },
+        })
+        expect(walletLines(wrapper)).toEqual([])
+        expect(names()).toEqual(["Recipient"])
+      })
+
+      it("names them when confirming a payment just sent", () => {
+        const { wrapper } = mountModal({
+          type: "paymentConfirmation",
+          account: ownWallet("Home", 2),
+          transaction: {
+            ...transaction,
+            amount: "-12.50",
+            relatedWalletHasSiblings: true,
+          },
+        })
+        expect(walletLines(wrapper)).toEqual(["Wallet Home", "Wallet main"])
+      })
+
+      it("names the other wallet of the user as the user's own", () => {
+        // Paid from the unnamed wallet of the user to their wallet "Shop"
+        const backend: any = { userAccounts: {} }
+        const main = {
+          internalId: "comchain:aaaa",
+          ident: "aaaa",
+          getTransactions: vi.fn(),
+          parent: backend,
+        }
+        const shop = {
+          internalId: "comchain:bbbb",
+          ident: "bbbb",
+          label: "Shop",
+          parent: backend,
+        }
+        backend.userAccounts = { [main.internalId]: main, [shop.internalId]: shop }
+        const { wrapper, names } = mountModal({
+          type: "paymentConfirmation",
+          account: { _obj: main },
+          transaction: {
+            ...transaction,
+            amount: "-12.50",
+            related: "Alice",
+            relatedIdent: "bbbb",
+            relatedWalletLabel: "Shop",
+            relatedWalletHasSiblings: true,
+          },
+        })
+        // Not "Alice" followed by "Wallet Shop"
+        expect(names()).toEqual(["My wallet: Shop"])
+        // Only the name of the wallet is in bold
+        expect(wrapper.get(".own-wallet-title-name").text()).toBe("Shop")
+        expect(walletLines(wrapper)).toEqual(["Wallet main"])
+      })
+
+      it("leaves top-ups and administrative approvals as they are", () => {
+        const several = {
+          account: { ...ownWallet("Home", 2), isTopUpAllowed: true },
+          transaction: { ...creditRequest, relatedWalletHasSiblings: true },
+        }
+        expect(walletLines(mountModal({ type: "topup", ...several }).wrapper)).toEqual(
+          []
+        )
+        expect(
+          walletLines(
+            mountModal({ type: "topUpsPendingForApproval", ...several }).wrapper
+          )
+        ).toEqual([])
+      })
+    })
+
     it("does not apply top-up wording to ordinary transaction details", () => {
       const { wrapper } = mountModal({
         type: "transactionDetail",
@@ -354,6 +460,52 @@ describe("ConfirmPaymentModal", () => {
       expect(msg.error).toHaveBeenCalledOnce()
       expect(modal.close).not.toHaveBeenCalled()
       expect(msg.success).not.toHaveBeenCalled()
+    })
+  })
+
+  describe("Top-ups in error", () => {
+    // As an administrator opens it from the list of top-ups in error
+    const mountInError = (topUp: Record<string, any> = {}) =>
+      mountModal({
+        type: "topUpsInError",
+        transaction: {
+          ...creditRequest,
+          paid: true,
+          isInError: true,
+          errorMessage: "The Odoo wallet has no wallet in currency LEM.",
+          requester: { id: "other", name: "Payer" },
+          ...topUp,
+        },
+      })
+
+    it("shows the reason of the error", () => {
+      const { wrapper, names, buttons } = mountInError()
+      expect(wrapper.get(".custom-card-title").text()).toBe("Top-up in error")
+      expect(wrapper.get("p.amount").text()).toBe("Requested 12.50 LEM")
+      expect(names()).toEqual(["Payer", "Recipient"])
+      expect(wrapper.get(".top-up-error").text()).toContain(
+        "Reason of the error"
+      )
+      expect(wrapper.get(".top-up-error-reason").text()).toBe(
+        "The Odoo wallet has no wallet in currency LEM."
+      )
+      expect(buttons()).toEqual(["Ok"])
+    })
+
+    it("tells when no reason was recorded", () => {
+      const { wrapper } = mountInError({ errorMessage: null })
+      expect(wrapper.get(".top-up-error-reason").text()).toBe(
+        "No reason was recorded"
+      )
+    })
+
+    it("shows no reason for a top-up waiting for approval", () => {
+      const { wrapper, buttons } = mountModal({
+        type: "topUpsPendingForApproval",
+        transaction: { ...creditRequest, paid: true },
+      })
+      expect(wrapper.find(".top-up-error").exists()).toBe(false)
+      expect(buttons()).toEqual(["Approve", "Ok"])
     })
   })
 

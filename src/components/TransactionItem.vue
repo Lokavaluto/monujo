@@ -29,8 +29,7 @@
       <template v-if="mode !== 'small'">
         <h5
           v-if="
-            (transaction.isTopUp || transaction.isReconversion) &&
-            type !== 'topUpsPendingForApproval'
+            (transaction.isTopUp || transaction.isReconversion) && !isAdminTopUp
           "
           class="custom-card-type"
         >
@@ -114,6 +113,10 @@
         >
           {{ paymentRequestStateLabel }}
         </span>
+        <span v-else-if="type === 'topUpsInError'" class="top-up-state error">
+          <fa-icon icon="triangle-exclamation" class="mr-1" />
+          {{ $gettext("in error") }}
+        </span>
         <fa-icon
           v-else-if="!transaction.isRecurrentContract"
           :class="{
@@ -133,6 +136,11 @@
   import { mapModuleState } from "@/utils/vuex"
   import { Options, Vue } from "vue-class-component"
   import moment from "moment"
+  import {
+    getRelatedFullName,
+    getRelatedOwnWallet,
+    getUserAccountWalletName,
+  } from "@/utils/account"
 
   import WorkflowIndicator from "./WorkflowIndicator.vue"
   @Options({
@@ -216,6 +224,11 @@
       ...mapGetters(["numericFormat", "relativeDateFormat", "dateFormat"]),
       ...mapModuleState("lokapi", ["userProfile"]),
 
+      /** A top-up listed for the administrators: named by its party. */
+      isAdminTopUp(): boolean {
+        return ["topUpsPendingForApproval", "topUpsInError"].includes(this.type)
+      },
+
       reconversionStatus() {
         return this.reconversionStatusTranslations[
           this.transaction?.isReconversion.toString()
@@ -256,15 +269,21 @@
       },
 
       relatedLabel() {
+        // Another wallet of the user is told by its name alone; anybody
+        // else with their wallet, as they can have several
+        const ownWallet = getRelatedOwnWallet(this.transaction)
+        const related = ownWallet
+          ? getUserAccountWalletName(ownWallet, this.$gettext)
+          : getRelatedFullName(this.transaction, this.$gettext)
         if (!this.transaction?.isPaymentRequest) {
-          return this.transaction?.related
+          return related
         }
 
         const direction = this.transaction.isSender
           ? this.$gettext("to")
           : this.$gettext("from")
 
-        return direction + " " + this.transaction.related
+        return direction + " " + related
       },
 
       paymentRequestStateLabel() {
@@ -432,12 +451,18 @@
     font-weight: bold;
   }
 
-  .payment-request-state {
+  .payment-request-state,
+  .top-up-state {
     margin-left: 0.5em;
     padding: 0.15rem 0.5rem;
     border-radius: 1rem;
     font-weight: 500;
     font-size: 0.85em;
+
+    &.error {
+      background-color: #f8d7da;
+      color: #721c24;
+    }
 
     &.open {
       background-color: #fff3cd;

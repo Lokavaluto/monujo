@@ -19,19 +19,36 @@
     </p>
   </div>
   <div v-else>
-    <div class="section-card transactions">
-      <h2 class="custom-card-title title-card">
-        {{ $gettext("Top up requests waiting for approval") }}
-      </h2>
+    <div class="transactions">
+      <div v-if="topUpsPendingForApproval.length > 0" class="section-card">
+        <h2 class="custom-card-title title-card">
+          {{ $gettext("Top up requests waiting for approval") }}
+        </h2>
 
-      <TransactionItem
-        v-for="transaction in topUpsPendingForApproval"
-        :key="transaction"
-        :transaction="transaction"
-        type="topUpsPendingForApproval"
-        @refreshTransaction="refreshTransaction"
-        @refreshAccounts="refreshAccounts"
-      />
+        <TransactionItem
+          v-for="transaction in topUpsPendingForApproval"
+          :key="transaction.jsonData.odoo.credit_id"
+          :transaction="transaction"
+          type="topUpsPendingForApproval"
+          @refreshTransaction="refreshTransaction"
+          @refreshAccounts="refreshAccounts"
+        />
+      </div>
+      <!-- Paid top-ups whose credit failed: each opens on its reason -->
+      <div v-if="topUpsInError.length > 0" class="section-card">
+        <h2 class="custom-card-title title-card">
+          {{ $gettext("Top up requests in error") }}
+        </h2>
+
+        <TransactionItem
+          v-for="transaction in topUpsInError"
+          :key="transaction.jsonData.odoo.credit_id"
+          :transaction="transaction"
+          type="topUpsInError"
+          @refreshTransaction="refreshTransaction"
+          @refreshAccounts="refreshAccounts"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -51,12 +68,15 @@
     },
     props: {
       refreshToggle: Boolean,
+      adminWallet: Object,
     },
     emits: ["hasCredits"],
     data() {
       return {
         hasLoadingError: false,
+        loadVersion: 0,
         topUpsPendingForApproval: [],
+        topUpsInError: [],
       }
     },
     async mounted() {
@@ -71,11 +91,20 @@
       updatePendingCreditRequests: applyDecorators(
         [showSpinnerMethod(".transactions")],
         async function (this: any): Promise<void> {
+          const version = ++this.loadVersion
           try {
-            this.topUpsPendingForApproval =
-              await this.$lokapi.getCreditRequests()
+            const [credits, creditsInError] = await Promise.all([
+              this.adminWallet.getCreditRequests(),
+              this.adminWallet.getCreditRequestsInError(),
+            ])
+            if (version !== this.loadVersion) return
+            this.topUpsPendingForApproval = credits
+            this.topUpsInError = creditsInError
             this.hasLoadingError = false
           } catch (err: any) {
+            if (version !== this.loadVersion) return
+            this.topUpsPendingForApproval = []
+            this.topUpsInError = []
             console.error("Failed to fetch pending credit requests", err)
             this.hasLoadingError = true
             throw new UIError(
@@ -85,7 +114,11 @@
               err
             )
           }
-          this.$emit("hasCredits", this.topUpsPendingForApproval.length > 0)
+          this.$emit(
+            "hasCredits",
+            this.topUpsPendingForApproval.length > 0 ||
+              this.topUpsInError.length > 0
+          )
         }
       ),
       refreshTransaction() {

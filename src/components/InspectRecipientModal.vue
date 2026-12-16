@@ -93,6 +93,7 @@
 
   import { showSpinnerMethod } from "@/utils/showSpinner"
   import applyDecorators from "@/utils/applyDecorators"
+  import { getOwnWalletOfRecipient } from "@/utils/recipient"
 
   import RecipientSelector from "@/components/RecipientSelector.vue"
   import RecipientInfo from "@/components/RecipientInfo.vue"
@@ -200,7 +201,12 @@
             )
           }
           this.$msg.success(this.$gettext("Account successfully updated"))
-          await (this.$refs as any).recipientInfo.refreshAll()
+          // The dashboard keeps its own wallet list while the admin view is open.
+          const ownWallet = getOwnWalletOfRecipient(this.recipient, this.currency)
+          await Promise.all([
+            ownWallet && this.$store.dispatch("fetchAccounts"),
+            (this.$refs as any).recipientInfo.refreshAll(),
+          ])
         }
       ),
       handleCreditMoney() {

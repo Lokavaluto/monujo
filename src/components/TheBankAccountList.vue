@@ -8,26 +8,44 @@
     />
 
     <div class="active" v-if="!accountsLoading || activeVirtualAccounts.length">
-      <a
-        @click="refreshBalance(), refreshTransactions()"
-        :title="$gettext('Refresh balance and transaction list')"
-        class="button is-default is-pulled-right is-rounded refresh"
-        :class="{
-          'active-refresh-button': accountsLoading || isAccountsLoadingRetrying,
-        }"
-      >
-        <span :class="{ hide: accountsLoading || isAccountsLoadingRetrying }">
-          {{ $gettext("Refresh") }}
-        </span>
-        <span class="icon is-small">
-          <fa-icon
-            :class="{
-              refreshing: accountsLoading || isAccountsLoadingRetrying,
-            }"
-            icon="sync"
-          />
-        </span>
-      </a>
+      <div class="account-actions is-pulled-right">
+        <button
+          v-if="totalAccountsLoaded > 0 && getCreatableBackends().length > 0"
+          id="create-wallet"
+          type="button"
+          class="button is-default is-rounded"
+          :title="$gettext('New Wallet')"
+          :aria-label="$gettext('New Wallet')"
+          @click="createImportWallet"
+        >
+          <span>{{ $gettext("New Wallet") }}</span>
+          <span class="icon is-small" aria-hidden="true">
+            <fa-icon icon="plus-circle" />
+          </span>
+        </button>
+        <button
+          type="button"
+          @click="refreshBalance(), refreshTransactions()"
+          :title="$gettext('Refresh balance and transaction list')"
+          class="button is-default is-rounded refresh"
+          :class="{
+            'active-refresh-button':
+              accountsLoading || isAccountsLoadingRetrying,
+          }"
+        >
+          <span :class="{ hide: accountsLoading || isAccountsLoadingRetrying }">
+            {{ $gettext("Refresh") }}
+          </span>
+          <span class="icon is-small">
+            <fa-icon
+              :class="{
+                refreshing: accountsLoading || isAccountsLoadingRetrying,
+              }"
+              icon="sync"
+            />
+          </span>
+        </button>
+      </div>
       <div
         class="notification is-danger is-light"
         v-if="accountsLoadingErrors.length > 0"
@@ -55,7 +73,7 @@
         v-else-if="
           accountsLoadingErrors.length == 0 &&
           totalAccountsLoaded === 0 &&
-          getUnconfiguredBackends().length === 0
+          getCreatableBackends().length === 0
         "
       >
         {{ $gettext("You don't have any wallet yet.") }}
@@ -65,7 +83,7 @@
         v-else-if="
           accountsLoadingErrors.length == 0 &&
           totalAccountsLoaded === 0 &&
-          getUnconfiguredBackends().length > 0
+          getCreatableBackends().length > 0
         "
       >
         <div class="no-wallet">
@@ -94,7 +112,8 @@
           {{ $gettext("your accounts") }}
         </h2>
         <BankAccountItem
-          v-for="a in activeVirtualAccountsMiddleware"
+          v-for="(a, index) in activeVirtualAccounts"
+          :key="a?.id ?? index"
           class="mb-5"
           :class="{
             selected:
@@ -131,6 +150,7 @@
       </p>
       <BankAccountItem
         v-for="account in pendingVirtualAccounts"
+        :key="account.id"
         class="mb-5"
         :account="account"
       >
@@ -138,33 +158,36 @@
       </BankAccountItem>
     </div>
 
-    <div
-      class="inactive section-card"
+    <FoldableSectionCard
+      id="inactive-accounts"
+      class="inactive"
       v-if="inactiveVirtualAccounts.length > 0"
+      :isFolded="true"
+      :title="$gettext('Inactive accounts')"
+      :count="inactiveVirtualAccounts.length"
     >
-      <h2 class="custom-card-title">
-        {{ $gettext("Inactive accounts") }}
-      </h2>
-      <p>
+      <p class="disabled-accounts-info">
         {{ $gettext("These accounts were disabled") }}
       </p>
       <BankAccountItem
         v-for="account in inactiveVirtualAccounts"
-        class="mb-5"
+        :key="account.id"
+        class="disabled-account"
         :account="account"
       >
         <template v-slot:name>{{ account.name() }}</template>
       </BankAccountItem>
-    </div>
+    </FoldableSectionCard>
 
-    <div
-      class="inactive section-card"
+    <FoldableSectionCard
+      id="disabled-accounts"
+      class="inactive"
       v-if="pathologicalVirtualAccounts.length > 0"
+      :isFolded="true"
+      :title="$gettext('Disabled accounts')"
+      :count="pathologicalVirtualAccounts.length"
     >
-      <h2 class="custom-card-title">
-        {{ $gettext("Disabled accounts") }}
-      </h2>
-      <p>
+      <p class="disabled-accounts-info">
         {{
           $gettext(
             "The accounts listed below are disabled, if this is not expected please contact an administrator"
@@ -173,12 +196,13 @@
       </p>
       <BankAccountItem
         v-for="account in pathologicalVirtualAccounts"
-        class="mb-5"
+        :key="account.id"
+        class="disabled-account"
         :account="account"
       >
         <template v-slot:name>{{ account.name() }}</template>
       </BankAccountItem>
-    </div>
+    </FoldableSectionCard>
   </div>
 </template>
 
@@ -187,6 +211,7 @@
   import { mapGetters, mapState } from "vuex"
   import { UIError } from "@/exception"
   import BankAccountItem from "./BankAccountItem.vue"
+  import FoldableSectionCard from "./FoldableSectionCard.vue"
   import Loading from "vue-loading-overlay"
   import "vue-loading-overlay/dist/css/index.css"
   import { mapModuleState } from "@/utils/vuex"
@@ -210,6 +235,7 @@
     },
     components: {
       BankAccountItem,
+      FoldableSectionCard,
       Loading,
     },
     mounted() {
@@ -232,20 +258,12 @@
       totalAccountsLoaded(): number {
         return this.$store.state.lokapi.virtualAccountTree.length
       },
-      activeVirtualAccountsMiddleware(this: any) {
-        const accounts = this.availableVirtualAccounts
-        if (!this.account && accounts.length > 0) {
-          this.$emit("accountSelected", accounts[0])
-        }
-        return this.activeVirtualAccounts
-      },
       ...mapGetters([
-        "availableVirtualAccounts",
         "activeVirtualAccounts",
         "pendingVirtualAccounts",
         "inactiveVirtualAccounts",
         "getBackends",
-        "getUnconfiguredBackends",
+        "getCreatableBackends",
         "pathologicalVirtualAccounts",
       ]),
       ...mapModuleState("lokapi", ["accountsLoading", "accountsLoadingErrors"]),
@@ -278,10 +296,10 @@
             )
             return
           }
-          // fetch account in new account list
-          const account = this.activeVirtualAccountsMiddleware.find(
-            (a: any) =>
-              a?.active && a?._obj.internalId === this.account?._obj.internalId
+          // The selection follows the wallet id: only wait here for the
+          // expected balance change
+          const account = this.activeVirtualAccounts.find(
+            (a: any) => a?.active && a?.id === this.account?.id
           )
           const balance = account?.bal
           if (balanceOrig === balance) {
@@ -298,9 +316,6 @@
               }
             }
           }
-          // XXXvlab: enforce the selection of the account as sometimes
-          // it seems it doesn't register the new account
-          this.$emit("accountSelected", account)
           this.isAccountsLoadingRetrying = false
         }
         await checkBalance()
@@ -317,8 +332,15 @@
 <style lang="scss" scoped>
   @import "../assets/custom-variables.scss";
 
-  .refresh {
+  .account-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    max-width: 100%;
+    gap: 0.5rem;
     margin-top: -1.2em;
+    position: relative;
     z-index: 1;
   }
   .active-refresh-button {
@@ -345,5 +367,12 @@
   .account:not(.selected) :deep(.custom-inner-card) {
     opacity: 0.8;
     border: 1px #eee solid;
+  }
+  .disabled-accounts-info {
+    font-style: italic;
+  }
+  // Space between the wallets only: the section ends at its last wallet.
+  .disabled-account + .disabled-account {
+    margin-top: 1.5rem;
   }
 </style>

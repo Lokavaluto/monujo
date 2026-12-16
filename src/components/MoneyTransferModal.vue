@@ -12,6 +12,7 @@
 
         <RecipientSelector
           :currency="selectedBackend"
+          :account="account"
           @clickRecipient="handleClickRecipient"
         />
 
@@ -152,7 +153,8 @@
   import { Options, Vue } from "vue-class-component"
   import { e as LokapiExc } from "@lokavaluto/lokapi-browser"
   import { makeUIProxyBackend } from "@/services/lokapiService"
-  import { getUserAccount } from "@/utils/account"
+  import { getRecipientFullName, getUserAccount } from "@/utils/account"
+  import { getOwnWalletOfRecipient } from "@/utils/recipient"
   import MoneyTransaction from "./MoneyTransaction.vue"
   import TransactionItem from "./TransactionItem.vue"
   import RecurrenceOptions from "./RecurrenceOptions.vue"
@@ -183,6 +185,8 @@
         isValid: false,
         isReady: false,
         transactionType: null,
+        // The recipient is another wallet of the user
+        isOwnWalletRecipient: false,
         plannedTransactions: [],
         checkOngoing: 0,
         // Recurrence fields
@@ -198,8 +202,13 @@
       const account = getUserAccount(opts.account)
 
       this.account = account
+      this.ownSelectedAccount = opts.account
       // No need to declare in data, no live mechanism required here
-      this.selectedBackend = makeUIProxyBackend(account.parent, this.$gettext)
+      this.selectedBackend = makeUIProxyBackend(
+        account.parent,
+        this.$gettext,
+        account
+      )
       this.prepareTransactionSignalHandler = null
     },
     mounted() {
@@ -233,6 +242,7 @@
         return (
           this.transactionType !== "paymentRequest" &&
           this.transactionType !== "adminCredit" &&
+          !this.isOwnWalletRecipient &&
           this.ownSelectedAccount?.isPaymentRequestAllowed === true
         )
       },
@@ -253,13 +263,63 @@
         return this.toPaymentStage(config)
       },
       async toPaymentStage(config: any): Promise<void> {
+        if (this.ownSelectedAccount.currencyId !== config.recipient.backendId) {
+          this.$msg.error(
+            this.$gettext(
+              "The selected account and recipient must use the same currency."
+            )
+          )
+          return
+        }
+        if (
+          this.transactionType === "paymentRequest" &&
+          this.$modal.args.value[0].paymentRequest?.senderWalletUri !==
+            this.account.internalId
+        ) {
+          this.$msg.error(
+            this.$gettext(
+              "This payment request must be paid from its designated sender account."
+            )
+          )
+          return
+        }
+        // An admin credit is signed by the issuing admin account, not by
+        // the beneficiary account given to this modal.
+        if (
+          this.transactionType !== "adminCredit" &&
+          config.recipient.fromUserAccount?.internalId !==
+            this.account.internalId
+        ) {
+          this.$msg.error(
+            this.$gettext(
+              "This recipient can not be paid from the selected account."
+            )
+          )
+          return
+        }
+        // A person can pay their other wallets, never the wallet
+        // paying. Checked here for every way of
+        // choosing a recipient: list, QR code, payment request. Neither
+        // a credit by an administrator nor a reconversion is such a
+        // payment: the safe wallet can belong to who reconverts.
+        const ownWallet = !["adminCredit", "reconversion"].includes(
+          this.transactionType
+        )
+          ? getOwnWalletOfRecipient(config.recipient, this.account)
+          : null
+        if (ownWallet?.internalId === this.account.internalId) {
+          this.$msg.error(
+            this.$gettext(
+              "You can not transfer money to the wallet you are paying from"
+            )
+          )
+          return
+        }
+        this.isOwnWalletRecipient = !!ownWallet
+
         this.selectedRecipient = config.recipient
         this.selectedRecipient.currencySymbol =
           await config.recipient.getSymbol()
-        this.ownSelectedAccount =
-          this.$store.getters.activeVirtualAccounts.find(
-            (va: any) => va.currencyId === config.recipient.backendId
-          )
         this.$modal.next()
         this.plannedTransactions = []
         this.errors = false
@@ -327,13 +387,22 @@
                 this.recipientMemo
               )
             } catch (err: any) {
-              this.$msg.error(
-                this.$gettext(
-                  "An unexpected issue occurred during the money credit." +
-                    "We are sorry for the inconvenience.",
-                  err
+              if (err?.name === "PermissionDenied") {
+                this.errors = this.$gettext(
+                  "The selected administrator wallet is not allowed to credit money."
                 )
-              )
+              } else {
+                console.error("Credit preparation failed:", err)
+                this.$msg.error(
+                  this.$gettext(
+                    "An unexpected issue occurred during the money credit." +
+                      "We are sorry for the inconvenience.",
+                    err
+                  )
+                )
+              }
+              this.isReady = false
+              return false
             }
             this.plannedTransactions = txs
             this.isReady = true
@@ -566,18 +635,26 @@
               this.transactionType === "reconversion"
                 ? "reconversion"
                 : "paymentConfirmation",
+            account: this.ownSelectedAccount,
           })
           if (
             !this.selectedRecipient.is_favorite &&
-            this.transactionType !== "reconversion"
+            this.transactionType !== "reconversion" &&
+            // The user's own wallets are offered without being favorites
+            !this.isOwnWalletRecipient
           ) {
+            // The favorite is the wallet just paid: name it with its owner
+            const name = getRecipientFullName(
+              this.selectedRecipient,
+              this.$gettext
+            )
             let answer
             try {
               answer = await this.$dialog.show({
                 title: this.$gettext("Add as favorite"),
                 content: this.$gettext(
                   "Do you want to add %{ name } to your favorite list ?",
-                  { name: this.selectedRecipient.name }
+                  { name }
                 ),
                 buttons: [
                   { label: this.$gettext("Add"), id: "add" },
@@ -595,7 +672,7 @@
               await this.selectedRecipient.toggleFavorite()
               this.$msg.success(
                 this.$gettext("%{ name } was added to your favorite list", {
-                  name: this.selectedRecipient.name,
+                  name,
                 })
               )
             }
