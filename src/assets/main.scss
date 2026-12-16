@@ -119,6 +119,12 @@ body {
   padding-bottom: 1em;
 }
 
+// The status title of a modal is larger than a card title and may wrap
+// on several lines.
+.modal-card-body .custom-card-title {
+  line-height: 1.25;
+}
+
 .custom-button {
   color: $color-2;
   border-color: $color-2;
@@ -214,6 +220,15 @@ body {
 
 .modal-leave-active {
   opacity: 0;
+}
+
+// Line naming the wallet ("Wallet: Shop") under the name of an owner who
+// has several, in summaries: same size as the name, lighter
+.party-wallet {
+  color: rgba(0, 0, 0, 0.6);
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .custom-amount-input {

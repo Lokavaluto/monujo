@@ -28,7 +28,7 @@
           :showSubAccounts="false"
           :disableDropDown="true"
         >
-          <template v-slot:name>{{ account.name() }}</template>
+          <template v-slot:name>{{ accountName }}</template>
         </BankAccountItem>
       </div>
       <div v-if="selectedRecipient && transactionType !== 'reconversion'">
@@ -42,6 +42,7 @@
         <RecipientItem
           v-if="selectedRecipient"
           :recipient="selectedRecipient"
+          :ownWallet="ownWallet"
           :hideAdminButton="true"
         />
       </div>
@@ -165,7 +166,8 @@
 <script lang="ts">
   import { Options, Vue } from "vue-class-component"
   import { mapModuleState } from "@/utils/vuex"
-  import { getUserAccount } from "@/utils/account"
+  import { getAccountFullName, getUserAccount } from "@/utils/account"
+  import { getOwnWalletOfRecipient } from "@/utils/recipient"
   import RecipientItem from "@/components/RecipientItem.vue"
   import BankAccountItem from "@/components/BankAccountItem.vue"
   import {
@@ -223,6 +225,27 @@
       this.backend = getUserAccount(this.account).parent
     },
     computed: {
+      /** A balance of a wallet with several is named with its wallet. */
+      accountName(): string {
+        return getAccountFullName(this.account, this.$gettext)
+      },
+
+      /**
+       * The wallet of the user that the recipient is, when it is another
+       * wallet of the user: it is then named as in "My wallet: Shop".
+       * Null for anybody else.
+       */
+      ownWallet(): any {
+        if (this.transactionType === "adminCredit") return null
+        let userAccount
+        try {
+          userAccount = getUserAccount(this.account)
+        } catch (err) {
+          return null
+        }
+        return getOwnWalletOfRecipient(this.selectedRecipient, userAccount)
+      },
+
       hasSplitMemoSupport() {
         return this.backend?.splitMemoSupport && !this.$config.disableSplitMemo
       },

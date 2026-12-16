@@ -98,13 +98,7 @@
           <div class="recipient-filter is-flex is-flex-direction-row">
             <div class="recipient-filter-input">
               <model-list-select
-                :list="
-                  recipientBatchLoader.elements.reduce((acc, r, idx) => {
-                    if (recipient?.internalId !== r.internalId)
-                      acc.push({ name: r.name, idx })
-                    return acc
-                  }, [])
-                "
+                :list="recipientFilterOptions"
                 option-value="idx"
                 option-text="name"
                 v-model="selectedRecipientIdx"
@@ -203,7 +197,17 @@
   import "@/assets/datepicker.scss"
 
   import { mapModuleState } from "@/utils/vuex"
-  import { getUserAccount } from "@/utils/account"
+  import {
+    getAccountWalletName,
+    getRecipientSearch,
+    getRelatedFullName,
+    getUserAccount,
+    toFileNamePart,
+  } from "@/utils/account"
+  import {
+    getRecipientNames,
+    isTransactionWithRecipient,
+  } from "@/utils/recipient"
   import UseBatchLoading from "@/services/UseBatchLoading"
 
   import { showSpinnerMethod } from "@/utils/showSpinner"
@@ -254,10 +258,8 @@
 
     created() {
       const account = getUserAccount(this.account)
-      const backend = account.parent
-      const searchRecipients = backend.searchRecipients
       this.recipientBatchLoader = UseBatchLoading({
-        genFactory: searchRecipients.bind(backend),
+        genFactory: getRecipientSearch(account, this.caller),
         needMorePredicate: () => {
           const div = this.$recipients
           if (!div) return false
@@ -326,6 +328,15 @@
 
         return [begin, now < end ? now : end]
       },
+      recipientFilterOptions(): any[] {
+        const recipients = this.recipientBatchLoader.elements
+        const names = getRecipientNames(recipients, this.$gettext)
+        return recipients.reduce((acc: any[], r: any, idx: number) => {
+          if (this.recipient?.internalId !== r.internalId)
+            acc.push({ name: names[idx], idx })
+          return acc
+        }, [])
+      },
       ...mapModuleState("lokapi", ["userProfile"]),
       ...mapGetters(["numericFormat"]),
     },
@@ -334,16 +345,17 @@
       async *getTransactions() {
         const account = getUserAccount(this.account)
         const genOpts = { showTxListForDisabledAccount: this.showAll }
-        let selectedRecipientName = null
-
         const gen = account.getTransactions(genOpts)
-        selectedRecipientName =
-          this.recipientBatchLoader.elements[this.selectedRecipientIdx]?.name
+        const selectedRecipient =
+          this.recipientBatchLoader.elements[this.selectedRecipientIdx]
 
         const [dateBegin, dateEnd] = this.exportDate
         for await (const t of gen) {
           if (dateBegin && t.date < dateBegin) break
-          if (selectedRecipientName && selectedRecipientName !== t.related)
+          if (
+            selectedRecipient &&
+            !isTransactionWithRecipient(t, selectedRecipient)
+          )
             continue
           if (dateEnd && t.date > dateEnd) continue
           yield t
@@ -372,9 +384,27 @@
         const { account } = opts.params
         return account?.subAccounts || []
       },
+      /**
+       * Name of an exported file: it names the wallet, as a person can
+       * export the transactions of several wallets, and the period.
+       */
+      getExportFileName(extension: string): string {
+        const parts = ["transactions"]
+        const walletName = getAccountWalletName(this.account, this.$gettext)
+        if (walletName) {
+          parts.push(toFileNamePart(walletName).replace(/\s+/g, "-"))
+        }
+        const [dateBegin, dateEnd] = this.exportDate
+        if (dateBegin && dateEnd) {
+          parts.push(
+            moment(dateBegin).format("YYYY-MM-DD"),
+            moment(dateEnd).format("YYYY-MM-DD")
+          )
+        }
+        return `${parts.join("_")}.${extension}`
+      },
       async createCsvFile() {
         const transactions = []
-        const [dateBegin, dateEnd] = this.exportDate
 
         const hasMoreThanOneSubAccount = this.getSubAccounts().length > 1
         try {
@@ -390,14 +420,7 @@
           throw e
         }
 
-        let exportFileName
-        if (dateBegin && dateEnd) {
-          const dateBeginStr = moment(dateBegin).format("YYYY-MM-DD")
-          const dateEndStr = moment(dateEnd).format("YYYY-MM-DD")
-          exportFileName = `transactions_${dateBeginStr}_${dateEndStr}.csv`
-        } else {
-          exportFileName = "transactions.csv"
-        }
+        const exportFileName = this.getExportFileName("csv")
 
         const columnOrder = [
           "sender",
@@ -422,7 +445,7 @@
         ]
 
         for (let e of transactions) {
-          const name = e.related
+          const name = getRelatedFullName(e, this.$gettext)
           const [sender, receiver] = e.amount.startsWith("-")
             ? [this.userProfile.name, name]
             : [name, this.userProfile.name]
@@ -482,14 +505,7 @@
       async createPdfReport(this: any) {
         const [dateBegin, dateEnd] = this.exportDate
 
-        let exportFileName
-        if (dateBegin && dateEnd) {
-          const dateBeginStr = moment(dateBegin).format("YYYY-MM-DD")
-          const dateEndStr = moment(dateEnd).format("YYYY-MM-DD")
-          exportFileName = `transactions_${dateBeginStr}_${dateEndStr}.pdf`
-        } else {
-          exportFileName = "transactions.pdf"
-        }
+        const exportFileName = this.getExportFileName("pdf")
 
         const toBigInt = (amount: string) => {
           const [int, frac = ""] = amount.split(".")

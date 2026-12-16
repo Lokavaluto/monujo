@@ -37,7 +37,9 @@
           showInactiveAccountBalance="true"
         >
           <template v-slot:name>{{
-            userAccount.name ? userAccount.name() : $gettext("Unavailable")
+            userAccount.name
+              ? accountName(userAccount)
+              : $gettext("Unavailable")
           }}</template>
         </BankAccountItem>
       </div>
@@ -250,6 +252,7 @@
   import DropdownMenu from "@/components/DropdownMenu.vue"
   import Loading from "vue-loading-overlay"
   import "vue-loading-overlay/dist/css/index.css"
+  import { canIssueCredit, getAccountFullName } from "@/utils/account"
 
   @Options({
     name: "RecipientInfo",
@@ -274,6 +277,7 @@
           fixable: boolean
         }[],
         isSyncing: false,
+        canIssueCredit: false,
         refreshToggle: false,
         isUserAccountLoaded: false,
         isAccountFormLoaded: false,
@@ -360,6 +364,8 @@
         return !!this.getMutualCreditLimitsAccount()
       },
       canCreditAnyAccount() {
+        // The selected administrator wallet must be allowed to credit
+        if (!this.canIssueCredit) return false
         const accounts = this.userAccount.subAccounts?.length
           ? this.userAccount.subAccounts
           : [this.userAccount]
@@ -409,6 +415,10 @@
       },
     },
     methods: {
+      /** Name of the inspected wallet, as in the transaction screens. */
+      accountName(account: any): string {
+        return getAccountFullName(account, this.$gettext)
+      },
       isLookupUserAccount(obj: any) {
         return (
           !!obj &&
@@ -446,6 +456,7 @@
           this.refreshAccounts(),
           this.fetchAccountTypes(),
           this.fetchCapabilities(),
+          this.fetchCreditRight(),
         ])
         this.isUserAccountLoaded = true
         await this.initializeAccountForm()
@@ -493,6 +504,12 @@
         } catch (err: any) {
           console.error("Failed to fetch account edit capabilities", err)
         }
+        this.emitAccountFormChange()
+      },
+      async fetchCreditRight() {
+        this.canIssueCredit = await canIssueCredit(
+          this.recipient.fromUserAccount
+        )
         this.emitAccountFormChange()
       },
       async fetchAccountTypes() {

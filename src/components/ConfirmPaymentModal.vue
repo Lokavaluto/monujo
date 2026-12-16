@@ -45,6 +45,11 @@
             v-html="amountSentence"
           ></p>
 
+          <!-- The user's wallet that paid or received, among several -->
+          <p v-if="ownWalletLine" class="party-wallet is-size-4">
+            {{ ownWalletLine }}
+          </p>
+
           <!-- Requester info (when not own request) -->
           <div v-if="showRequesterInfo">
             <h2 class="frame3-sub-title">{{ $gettext("by") }}</h2>
@@ -71,7 +76,17 @@
                 transaction-party-name
               "
             >
-              {{ recipientName }}
+              <OwnWalletTitle
+                v-if="relatedOwnWallet"
+                :wallet="relatedOwnWallet"
+              />
+              <template v-else>{{ transactions[0].related }}</template>
+            </p>
+            <p
+              v-if="relatedWalletLine"
+              class="party-wallet is-size-3 transaction-party-name"
+            >
+              {{ relatedWalletLine }}
             </p>
           </div>
 
@@ -180,6 +195,13 @@
   import { showSpinnerMethod, replaceWithLoader } from "@/utils/showSpinner"
   import { debounceMethod } from "@/utils/debounce"
   import applyDecorators from "@/utils/applyDecorators"
+  import {
+    getOwnWalletLine,
+    getRelatedOwnWallet,
+    getRelatedWalletLine,
+    getUserAccount,
+  } from "@/utils/account"
+  import OwnWalletTitle from "./OwnWalletTitle.vue"
   import TransactionItem from "./TransactionItem.vue"
   import WorkflowIndicator from "./WorkflowIndicator.vue"
 
@@ -204,6 +226,7 @@
   @Options({
     name: "ConfirmPaymentModal",
     components: {
+      OwnWalletTitle,
       TransactionItem,
       WorkflowIndicator,
     },
@@ -453,8 +476,36 @@
           ? this.$gettext("to")
           : this.$gettext("from")
       },
-      recipientName() {
-        return this.transactions[0].related
+      /**
+       * The other wallet of the user, for a payment between two wallets
+       * of the user: it is named as the user's, as in "My wallet: Shop".
+       */
+      relatedOwnWallet(): any {
+        if (!this.isPayment) return null
+        let userAccount
+        try {
+          userAccount = getUserAccount(this.account)
+        } catch (err) {
+          // Without the user's wallet, the transaction tells its own
+          userAccount = undefined
+        }
+        return getRelatedOwnWallet(this.transactions[0], userAccount)
+      },
+      /** A payment sent or received: not a top-up nor a reconversion. */
+      isPayment(): boolean {
+        return this.isTransactionDetail || this.isPaymentConfirmation
+      },
+      /** Wallet of the other party, named when its owner has several. */
+      relatedWalletLine(): string {
+        return this.isPayment && !this.relatedOwnWallet
+          ? getRelatedWalletLine(this.transactions[0], this.$gettext)
+          : ""
+      },
+      /** Wallet of the user, named when the user has several. */
+      ownWalletLine(): string {
+        return this.isPayment
+          ? getOwnWalletLine(this.account, this.$gettext)
+          : ""
       },
       showReconversionStatus() {
         return (
