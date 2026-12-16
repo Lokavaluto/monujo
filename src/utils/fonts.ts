@@ -1,6 +1,7 @@
 import { library } from "@fortawesome/fontawesome-svg-core"
 import {
   faEnvelope,
+  faGlobe,
   faCheck,
   faLock,
   faLockOpen,
@@ -46,6 +47,7 @@ import { faStar as farStar } from "@fortawesome/free-regular-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/vue-fontawesome"
 library.add(
   faEnvelope,
+  faGlobe,
   faCheck,
   faLock,
   faLockOpen,
