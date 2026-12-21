@@ -96,14 +96,9 @@
         <BankAccountItem
           v-for="a in activeVirtualAccountsMiddleware"
           class="mb-5"
-          :class="{
-            selected:
-              a?.active && a?._obj?.internalId === account?._obj?.internalId,
-          }"
+          :selectable="a.active && a.isActiveAccount"
+          :isAccountSelected="!!account && a.id === account.id"
           @accountSelected="$emit('accountSelected', a)"
-          :isAccountSelected="
-            a?.active && a._obj.internalId === account?._obj?.internalId
-          "
           :account="a"
           :showSubAccounts="true"
           @refreshTransaction="refreshTransactions()"
@@ -190,6 +185,7 @@
   import Loading from "vue-loading-overlay"
   import "vue-loading-overlay/dist/css/index.css"
   import { mapModuleState } from "@/utils/vuex"
+  import { cssContrastFallback } from "@/utils/contrast"
   import { showSpinnerMethod } from "@/utils/showSpinner"
   import applyDecorators from "@/utils/applyDecorators"
 
@@ -213,6 +209,18 @@
       Loading,
     },
     mounted() {
+      // The theme is loaded before the dashboard mounts. Resolve it once for
+      // the entire list so that switching wallets never samples a transition.
+      const style = getComputedStyle(this.$el)
+      const fallback = cssContrastFallback(
+        style.backgroundColor,
+        style.getPropertyValue("--wallet-selected-background").trim(),
+        style.getPropertyValue("--wallet-selected-text").trim()
+      )
+      if (fallback) {
+        this.$el.style.setProperty("--wallet-selected-text", fallback)
+      }
+
       const accountsRefreshInterval = this.$config.accountsRefreshInterval || 90
       if (accountsRefreshInterval != -1) {
         if (interval) clearInterval(interval)
@@ -317,6 +325,11 @@
 <style lang="scss" scoped>
   @import "../assets/custom-variables.scss";
 
+  .accounts {
+    --wallet-selected-background: #{$color-2};
+    --wallet-selected-text: #{$btn-pay-text-color};
+  }
+
   .refresh {
     margin-top: -1.2em;
     z-index: 1;
@@ -342,7 +355,7 @@
     justify-content: center;
     display: flex;
   }
-  .account:not(.selected) :deep(.custom-inner-card) {
+  .account:not(.selectable) :deep(.custom-inner-card) {
     opacity: 0.8;
     border: 1px #eee solid;
   }

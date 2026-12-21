@@ -1,0 +1,82 @@
+// Imported by the scoped styles of the three lists. The date picker renders
+// its header in a popup outside the modal, so target the slot content directly.
+.timespan {
+  display: grid;
+  grid-template-columns: 2em 5em 2em 6em;
+  width: 15em;
+  border-radius: 2em;
+  user-select: none;
+
+  &.selected {
+    background-color: $color-1;
+  }
+
+  .xmx-btn {
+    text-align: center;
+    border-radius: 2em;
+
+    &.confirm {
+      margin-left: 1em;
+      &,
+      &:hover {
+        background-color: $color-2;
+        color: $color-1;
+      }
+    }
+  }
+}
+
+.filter-area {
+  background: #f0faf9;
+}
+
+.datepicker-export :deep(.xmx-datepicker-range) {
+  width: auto;
+}
+
+.recipient-filter {
+  width: 16.2em;
+
+  :deep(.ui.fluid.dropdown > .dropdown.icon) {
+    display: none;
+  }
+
+  :deep(.ui.selection.dropdown .menu) {
+    max-height: 7em;
+    @media (min-height: 768px) {
+      max-height: 12em;
+    }
+    @media (min-height: 1024px) {
+      max-height: 20em;
+    }
+  }
+}
+
+.recipient-filter-input {
+  width: 100%;
+}
+
+.recipient-filter-reset {
+  position: relative;
+  right: 1.5em;
+  top: 0.7em;
+  opacity: 0.5;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  z-index: 99;
+
+  &.disable {
+    pointer-events: none;
+  }
+}
+
+.loader-container {
+  position: relative;
+  height: 80px;
+}
+
+.modal-card-body {
+  padding: 0.5em;
+}

@@ -421,6 +421,7 @@
 
 <style lang="scss" scoped>
   @import "@/assets/custom-variables";
+  @import "@/assets/list-filters";
   @import "@/assets/switch-prefs";
 
   .refused-filter {

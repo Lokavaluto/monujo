@@ -9,6 +9,7 @@
           is-pulled-right is-rounded
           ml-2
         "
+        :class="{ compact }"
         aria-haspopup="true"
         :aria-controls="`dropdown-${object.dropDownId}-menu`"
         @click.stop="toggleDropdown"
@@ -80,6 +81,7 @@
     name: "DropdownMenu",
     props: {
       object: Object,
+      compact: Boolean,
     },
     data() {
       return {
@@ -138,6 +140,17 @@
   export default class DropdownMenu extends Vue {}
 </script>
 <style lang="scss" scoped>
+  .button-contextual-menu.compact {
+    font-size: 0.7rem;
+
+    // Keep the tap target as large as the regular trigger.
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.55rem;
+    }
+  }
+
   .dropdown-item {
     font-size: 1em;
     -webkit-user-select: none; /* Chrome, Safari, Opera */
