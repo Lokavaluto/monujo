@@ -37,6 +37,12 @@ describe("General processes when logged in", () => {
 
     cy.accountsPane().within(() => {
       cy.account().should("be.visible")
+      // Only the wallet pill is filled. List filters must not tint its container.
+      cy.get(".account.selected").should(
+        "have.css",
+        "background-color",
+        "rgba(0, 0, 0, 0)"
+      )
     })
     cy.transactionsPane().within(() => {
       cy.transactions().should("be.visible")

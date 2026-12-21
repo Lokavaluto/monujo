@@ -3,15 +3,28 @@
     class="account"
     :class="{
       active: account.active && account.isActiveAccount,
-      'type-barter': account?._obj?.isBarter && account._obj.isBarter,
+      selectable,
+      selected: selectable && isAccountSelected,
+      'type-barter': account.isBarter || account._obj?.isBarter,
     }"
-    @click="isSub || isAccountSelected || $emit('accountSelected', account)"
+    @click="
+      selectable && !isAccountSelected && $emit('accountSelected', account)
+    "
   >
-    <div class="custom-inner-card card px-5 py-2 is-flex">
+    <div class="custom-inner-card card py-2 is-flex">
       <div class="is-flex-grow-1 account-title">
-        <slot name="name">default name</slot>
+        <button
+          v-if="selectable"
+          type="button"
+          class="wallet-name"
+          :aria-pressed="isAccountSelected"
+          :aria-expanded="hasSubAccounts ? isAccountSelected : undefined"
+        >
+          <slot name="name" />
+        </button>
+        <slot v-else name="name" />
         <Badge
-          v-if="$config.disableBadges !== true && isSub !== true"
+          v-if="!$config.disableBadges && !isSub && !isTemporarilyUnavailable"
           :object="account"
           :refreshToggle="refreshBadge"
         />
@@ -52,14 +65,14 @@
           numericPlaceholder(10000000)
         }}</span>
         <span class="account-curr ml-1">{{ account?.curr || "--" }}</span>
+        <!-- Keep the menu's space so that the balance never shifts on selection. -->
         <span
-          v-if="!disableDropDown"
-          :class="{
-            hide: !isAccountSelected || isSub || !showSubAccounts,
-          }"
+          v-if="!disableDropDown && showSubAccounts && !isSub"
+          :class="{ hide: !isAccountSelected }"
         >
           <DropdownMenu
             :object="account"
+            :compact="selectable"
             @refreshTransaction="refreshTransaction"
             @refreshAccounts="refreshAccounts"
           />
@@ -67,25 +80,23 @@
       </div>
     </div>
     <div
-      class="sub-accounts"
-      v-if="
-        account?.subAccounts &&
-        account.subAccounts.length > 0 &&
-        showSubAccounts
-      "
+      v-if="hasSubAccounts"
+      class="wallet-details"
+      :inert="selectable && !isAccountSelected ? '' : null"
     >
-      <BankAccountItem
-        v-for="account in account.subAccounts"
-        :isSub="true"
-        accountSelected="false"
-        class="mt-4 subaccount"
-        @accountSelected="$emit('accountSelected', account)"
-        :account="account"
-        :showInactiveAccountBalance="showInactiveAccountBalance"
-        :refreshToggle="refreshSub"
-      >
-        <template v-slot:name>{{ account.name() }}</template>
-      </BankAccountItem>
+      <div class="sub-accounts">
+        <BankAccountItem
+          v-for="account in account.subAccounts"
+          :key="account.id"
+          :isSub="true"
+          class="mt-4 subaccount"
+          :account="account"
+          :showInactiveAccountBalance="showInactiveAccountBalance"
+          :refreshToggle="refreshSub"
+        >
+          <template v-slot:name>{{ account.name() }}</template>
+        </BankAccountItem>
+      </div>
     </div>
   </div>
 </template>
@@ -107,6 +118,7 @@
       Badge,
     },
     props: {
+      selectable: Boolean,
       isAccountSelected: Boolean,
       isSub: Boolean,
       account: Object,
@@ -123,6 +135,9 @@
       }
     },
     computed: {
+      hasSubAccounts() {
+        return this.showSubAccounts && this.account?.subAccounts?.length > 0
+      },
       isTemporarilyUnavailable() {
         return (
           this.account instanceof Array &&
@@ -166,9 +181,6 @@
           this.barterLimits = { min, max }
         }
       },
-      accountSelected(account: any) {
-        this.$emit("accountSelected", account)
-      },
       refreshTransaction() {
         this.$emit("refreshTransaction")
       },
@@ -183,23 +195,23 @@
   @import "../assets/custom-variables";
   .account {
     font-size: 1.2rem;
-    cursor: pointer;
-    &:not(.active) {
-      cursor: default;
+
+    &.selectable {
+      cursor: pointer;
     }
   }
   .custom-inner-card {
     container-type: inline-size;
     container-name: card;
+    padding-inline: 1.5rem;
+    border-radius: 43px;
+    background-color: $inner-card-background-color;
+    border: 1px solid $inner-card-border-color;
   }
 
-  @container card (max-width: 15rem) {
-    .account div.barter-limits {
-      font-size: 0.5em;
-    }
-    .account-title,
-    .bal {
-      font-size: 1rem;
+  @container card (max-width: 19rem) {
+    .selectable div.barter-limits {
+      padding-inline: 0.4em;
     }
   }
   @container card (max-width: 17rem) {
@@ -208,14 +220,33 @@
       font-size: 1.1rem;
     }
   }
-  @container card (max-width: 19rem) {
-    .hide {
-      width: 0em;
+  @container card (max-width: 15rem) {
+    .account div.barter-limits {
+      font-size: 0.6em;
+    }
+    .account-title,
+    .bal {
+      font-size: 1rem;
     }
   }
 
   .sub-accounts {
     margin-left: 1.6em;
+  }
+  .selectable > .wallet-details {
+    display: grid;
+    grid-template-rows: 1fr;
+
+    > .sub-accounts {
+      min-height: 0;
+      overflow: clip;
+      overflow-clip-margin: 1rem;
+    }
+
+    &[inert] {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
   }
   .account-name,
   .account-bal,
@@ -229,31 +260,86 @@
     padding: 0 0.5em;
   }
   .type-barter .account-bal {
-    /* border: 0.1em solid $color-2; */
     background-color: $barter-bg-color;
   }
   .account-backend {
     color: $inner-card-text-color-backend;
     font-size: 0.8em;
     font-style: italic;
+    overflow: hidden;
+    text-overflow: ellipsis;
     opacity: 0.7;
   }
-  .custom-inner-card {
-    border-radius: 43px !important;
-    background-color: $inner-card-background-color;
-    border: 1px solid $inner-card-border-color;
+  .account:not(.subaccount):not(.active) {
+    opacity: 0.6;
+    .custom-inner-card {
+      border: 2px #eee solid;
+      box-shadow: none;
+    }
   }
-  .account:not(.subaccount) {
-    &:not(.active) {
-      opacity: 0.6;
-      .custom-inner-card {
-        border: 2px #eee solid;
-        box-shadow: none;
+
+  .wallet-name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: middle;
+    font: inherit;
+    color: inherit;
+    cursor: inherit;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    outline-offset: -2px;
+  }
+
+  // The accent outlines every balance, but fills only the wallet itself.
+  .selected {
+    --inner-card-border-color: var(--wallet-selected-background, #{$color-2});
+
+    > .custom-inner-card {
+      background-color: var(--wallet-selected-background, $color-2);
+      color: var(--wallet-selected-text, $btn-pay-text-color);
+      .account-bal,
+      .account-curr,
+      .badge,
+      .account-backend {
+        color: inherit;
+        background-color: transparent;
+        opacity: 1;
       }
     }
+  }
 
-    &.selected {
-      background-color: transparent;
+  .selectable .custom-inner-card {
+    min-height: 3.6rem;
+    padding-inline: clamp(0.75rem, 4vw, 1.25rem);
+  }
+
+  // On white surfaces, soften the shadow as well to keep the text legible.
+  .selectable:not(.selected) > .custom-inner-card {
+    opacity: 0.76;
+    border-color: #eee;
+    box-shadow: 0 0.2em 0.5em rgba(10, 10, 10, 0.06);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .selectable {
+      > .wallet-details {
+        transition: grid-template-rows 400ms cubic-bezier(0.4, 0, 0.2, 1),
+          opacity 240ms 80ms;
+        &[inert] {
+          transition-delay: 0s;
+        }
+      }
+
+      .custom-inner-card,
+      .account-bal,
+      .account-curr,
+      .account-backend {
+        transition: background-color 200ms, border-color 200ms, color 200ms,
+          opacity 200ms, box-shadow 200ms;
+      }
     }
   }
   .dropdown-item {

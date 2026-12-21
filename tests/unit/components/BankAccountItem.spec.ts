@@ -184,3 +184,96 @@ describe("BankAccountItem.vue", () => {
     })
   })
 })
+
+describe("Dashboard wallet selection", () => {
+  const account = {
+    id: "personal",
+    active: true,
+    isActiveAccount: true,
+    bal: "1250",
+    curr: "G",
+  }
+
+  it("expands only the selected wallet without remounting its balances or menu", async () => {
+    const wallet = {
+      ...account,
+      subAccounts: [{ ...account, id: "converted", name: () => "Converted" }],
+    }
+    const parent = mount(
+      {
+        components: { BankAccountItem },
+        data: () => ({ wallet, selected: false }),
+        template: `<BankAccountItem :account="wallet" selectable showSubAccounts
+          :isAccountSelected="selected" @accountSelected="selected = true">
+          <template #name>Personal</template>
+        </BankAccountItem>`,
+      },
+      { global: globalMocks }
+    )
+    const wrapper = parent.getComponent(BankAccountItem)
+    const button = wrapper.get("button")
+    const total = wrapper.get(".account-bal").element
+    const sub = wrapper.get(".subaccount").element
+    const details = wrapper.get(".wallet-details")
+    const menu = wrapper.getComponent({ name: "DropdownMenu" })
+
+    expect(button.attributes("aria-pressed")).toBe("false")
+    expect(button.attributes("aria-expanded")).toBe("false")
+    expect(details.attributes("inert")).toBeDefined()
+    expect(wrapper.classes()).not.toContain("selected")
+    expect(wrapper.get(".subaccount").text()).toContain("Converted")
+    expect(menu.element.parentElement?.classList.contains("hide")).toBe(true)
+
+    await button.trigger("click")
+    expect(wrapper.emitted("accountSelected")).toEqual([[wallet]])
+    expect(button.attributes("aria-pressed")).toBe("true")
+    expect(button.attributes("aria-expanded")).toBe("true")
+    expect(details.attributes("inert")).toBeUndefined()
+    expect(wrapper.classes()).toContain("selected")
+    expect(wrapper.get(".account-bal").element).toBe(total)
+    expect(wrapper.get(".subaccount").element).toBe(sub)
+    expect(menu.element.parentElement?.classList.contains("hide")).toBe(false)
+    await button.trigger("click")
+    expect(wrapper.emitted("accountSelected")).toHaveLength(1)
+
+    await parent.setData({ selected: false })
+    expect(button.attributes("aria-expanded")).toBe("false")
+    expect(details.attributes("inert")).toBeDefined()
+    await wrapper.get(".account-bal").trigger("click")
+    expect(wrapper.emitted("accountSelected")).toEqual([[wallet], [wallet]])
+  })
+
+  it("does not advertise a breakdown on a wallet without subaccounts", () => {
+    const wrapper = mount(BankAccountItem, {
+      props: { account, selectable: true, showSubAccounts: true },
+      global: globalMocks,
+    })
+    expect(wrapper.get("button").attributes("aria-expanded")).toBeUndefined()
+    expect(wrapper.find(".wallet-details").exists()).toBe(false)
+  })
+
+  it("keeps the breakdown accessible outside the wallet selector", () => {
+    const wrapper = mount(BankAccountItem, {
+      props: {
+        account: {
+          ...account,
+          subAccounts: [{ ...account, name: () => "Converted" }],
+        },
+        showSubAccounts: true,
+      },
+      global: globalMocks,
+    })
+    expect(wrapper.get(".wallet-details").attributes("inert")).toBeUndefined()
+    expect(wrapper.get(".subaccount").text()).toContain("Converted")
+  })
+
+  it("keeps a recipient's wallet non-selectable even when its menu is enabled", () => {
+    const wrapper = mount(BankAccountItem, {
+      props: { account, isAccountSelected: true, showSubAccounts: true },
+      global: globalMocks,
+    })
+    expect(wrapper.find("button").exists()).toBe(false)
+    expect(wrapper.classes()).not.toContain("selected")
+    expect(wrapper.findComponent({ name: "DropdownMenu" }).exists()).toBe(true)
+  })
+})
